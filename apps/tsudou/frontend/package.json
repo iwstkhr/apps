@@ -13,7 +13,7 @@
     "guide:capture": "node scripts/capture-guide.mjs"
   },
   "dependencies": {
-    "@tanstack/react-form": "1.33.5",
+    "@tanstack/react-form": "1.33.6",
     "@tanstack/react-query": "5.108.4",
     "@tsudou/shared": "workspace:*",
     "react": "19.3.1",
