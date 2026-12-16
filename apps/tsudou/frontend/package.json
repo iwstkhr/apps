@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.6",
-    "@tanstack/react-query": "5.108.6",
+    "@tanstack/react-query": "5.108.7",
     "@tsudou/shared": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -35,7 +35,7 @@
     "playwright-core": "1.65.2",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }
