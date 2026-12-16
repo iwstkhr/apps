@@ -413,7 +413,7 @@ describe('Home', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'キャンセル' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: '保存' }));
-    expect(screen.getByRole('button', { name: '掃除' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '掃除' })).toBeInTheDocument();
     await waitFor(async () => expect((await getAll()).todos[0].title).toBe('掃除'));
   });
 
@@ -1351,7 +1351,7 @@ describe('Home', () => {
       );
       await user.click(screen.getByRole('button', { name: '保存' }));
 
-      expect(items()[0]).toHaveTextContent('フォルダ: 家');
+      await waitFor(() => expect(items()[0]).toHaveTextContent('フォルダ: 家'));
       await waitFor(async () => expect((await getAll()).todos[0].folderId).toBe(folder.id));
     });
 
