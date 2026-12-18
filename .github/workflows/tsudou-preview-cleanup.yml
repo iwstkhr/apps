@@ -27,12 +27,12 @@ jobs:
     # Pass secrets only to the steps that call Cloudflare so that dependency scripts cannot read them
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup mise
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca  # v5.6.0
         with:
           # Only Node and pnpm are needed; skip lefthook and the hook tools from mise.toml
           install_args: node pnpm
