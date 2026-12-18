@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   lefthook:
-    uses: iwstkhr/shared-config/.github/workflows/lefthook.yml@main
+    uses: iwstkhr/shared-config/.github/workflows/lefthook.yml@c43ee9beadfd2dce27a90e1e330b06198065b939 # main
     secrets:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}

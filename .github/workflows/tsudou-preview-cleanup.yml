@@ -55,7 +55,7 @@ jobs:
     name: Notify
     needs: cleanup
     if: ${{ failure() }}
-    uses: iwstkhr/shared-config/.github/workflows/slack-notify.yml@main
+    uses: iwstkhr/shared-config/.github/workflows/slack-notify.yml@c43ee9beadfd2dce27a90e1e330b06198065b939 # main
     with:
       status: failure
     secrets:
