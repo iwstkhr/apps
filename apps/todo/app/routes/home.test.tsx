@@ -456,7 +456,7 @@ describe('Home', () => {
     await user.clear(title);
     await user.type(title, '洗濯物をたたむ');
     await user.click(screen.getByRole('button', { name: '保存' }));
-    expect(screen.getByText('洗濯物をたたむ')).toBeInTheDocument();
+    expect(await screen.findByText('洗濯物をたたむ')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '「洗濯物をたたむ」をゴミ箱に移動' }));
     // Moving to the trash needs no confirmation
