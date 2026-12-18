@@ -2,7 +2,6 @@
 # Runtimes
 node = "26.15.0"
 # uv installs semgrep and yamllint into virtual environments that use this Python
-# semgrep fails on Python 3.15; stay on 3.14 until it supports 3.15
 python = "3.14.11"
 # Without uv, mise falls back to pipx, which is much slower and uses the system Python instead
 uv = "0.13.14"
