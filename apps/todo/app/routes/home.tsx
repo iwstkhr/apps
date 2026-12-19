@@ -64,8 +64,7 @@ const UNDO_SHORTCUT =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘Z' : 'Ctrl+Z';
 
 type FolderDialogState =
-  | { mode: 'create'; parentId: string | null }
-  | { mode: 'edit'; folder: Folder };
+  { mode: 'create'; parentId: string | null } | { mode: 'edit'; folder: Folder };
 
 export default function Home() {
   // Re-render the whole page when the language changes (each component renders text in the current language with t())

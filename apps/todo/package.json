@@ -33,7 +33,7 @@
     "shiki": "4.6.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
     "@react-router/dev": "8.5.4",
     "@tailwindcss/vite": "4.3.5",
