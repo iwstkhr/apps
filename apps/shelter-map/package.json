@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "26.15.0"
+    "node": "26.15.1"
   },
   "scripts": {
     "build": "react-router build && node scripts/generate-sw.mjs",
@@ -23,20 +23,20 @@
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
-    "@react-router/node": "8.5.4",
-    "@react-router/serve": "8.5.4",
-    "@tanstack/react-virtual": "3.15.0",
-    "isbot": "5.2.5",
+    "@react-router/node": "8.5.5",
+    "@react-router/serve": "8.5.5",
+    "@tanstack/react-virtual": "3.15.3",
+    "isbot": "5.2.6",
     "leaflet": "1.9.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-icons": "5.7.0",
-    "react-router": "8.5.4"
+    "react-router": "8.5.5"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@playwright/test": "1.66.0",
-    "@react-router/dev": "8.5.4",
+    "@playwright/test": "1.66.1",
+    "@react-router/dev": "8.5.5",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -47,10 +47,10 @@
     "@types/react-dom": "19.3.0",
     "happy-dom": "21.0.4",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2",
     "workbox-build": "7.4.1",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   }
 }
