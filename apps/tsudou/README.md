@@ -113,7 +113,7 @@ When changing API routes or input/output, update `backend/src/schemas.ts` (Zod s
 
 After changing the UI appearance, run `pnpm run guide:capture` with `pnpm run dev` running to recapture guide screenshots for each display language (`frontend/src/assets/guide/ja/` and `frontend/src/assets/guide/en/`).
 The script creates sample data per language (a "チーム歓迎会" / "Team welcome party" event and four responses) in local D1 and captures it using the installed Google Chrome.
-It also writes image dimensions to `frontend/src/assets/guide/sizes.json`, which `frontend/src/routes/guide.tsx` uses for `width` / `height`, so no manual updates are needed.
+It also writes image dimensions to `frontend/src/assets/guide/sizes.json`, which `frontend/src/components/guide/guide-parts.tsx` uses for `width` / `height`, so no manual updates are needed.
 
 `pnpm run test:e2e` builds the frontend, applies migrations to a fresh local D1 in `e2e/.wrangler/`, and serves the UI and API from `wrangler dev --env e2e` at `http://localhost:8788`, as in production. The `e2e` environment in `backend/wrangler.jsonc` relaxes rate limiting for the tests and is never deployed.
 Every scenario runs in both Japanese and English (Playwright projects `ja` / `en`) with the installed Google Chrome; no browser download is needed.
@@ -215,12 +215,13 @@ frontend/                        @tsudou/frontend
    ├─ router.tsx                 Route definitions
    ├─ routes/                    home / guide / event-created / event-public / event-manage / not-found
    ├─ assets/guide/              Guide screenshots (ja/ and en/) and their sizes (sizes.json)
-   ├─ components/                answer-form, answer-grid, candidate-editor,
-   │                             event-edit-form, event-form-fields, event-url-boxes,
-   │                             share-link-box, ui/
+   ├─ components/                answer-form, answer-grid, candidate-editor, choices-editor,
+   │                             event-edit-form, event-form-fields, event-unavailable,
+   │                             event-url-boxes, my-answer-card, share-link-box,
+   │                             text-field, guide/, ui/
    └─ lib/                       api, query-client, errors, format, form-validators,
                                  keyring, storage, service-worker, theme, urls, use-event,
-                                 use-async-action, types
+                                 use-async-action, use-modal-dialog, types
 
 e2e/                             @tsudou/e2e (Playwright)
 ├─ playwright.config.ts          Japanese and English projects, server startup

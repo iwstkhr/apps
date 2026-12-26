@@ -1,7 +1,6 @@
 import type { ReactFormExtendedApi } from '@tanstack/react-form';
 import { LIMITS } from '@tsudou/shared/limits';
 import type { EventFormValues } from '../lib/event-form';
-
 import {
   validateCandidatesValue,
   validateFeeValue,
@@ -11,7 +10,8 @@ import {
 import { t, useLanguage } from '../lib/i18n';
 import { CandidateEditor } from './candidate-editor';
 import { fieldError } from './field-error';
-import { Field, Input, Textarea } from './ui';
+import { TextareaField, TextField } from './text-field';
+import { Field } from './ui';
 
 /**
  * The form type returned by `useForm<EventFormValues>`.
@@ -54,23 +54,14 @@ export function EventFormFields({
     <>
       <form.Field name="title" validators={{ onChange: ({ value }) => validateTitleValue(value) }}>
         {(field) => (
-          <Field
+          <TextField
+            field={field}
             label={t('イベント名')}
             required
-            htmlFor={field.name}
-            error={fieldError(field.state.meta)}
-          >
-            <Input
-              id={field.name}
-              name={field.name}
-              value={field.state.value}
-              maxLength={LIMITS.titleMax}
-              placeholder={t('新年会')}
-              disabled={disabled}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-            />
-          </Field>
+            maxLength={LIMITS.titleMax}
+            placeholder={t('新年会')}
+            disabled={disabled}
+          />
         )}
       </form.Field>
 
@@ -103,46 +94,28 @@ export function EventFormFields({
 
       <form.Field name="fee" validators={{ onChange: ({ value }) => validateFeeValue(value) }}>
         {(field) => (
-          <Field
+          <TextField
+            field={field}
             label={t('参加費 (任意)')}
-            htmlFor={field.name}
-            error={fieldError(field.state.meta)}
             hint={t('円。空欄なら「未設定」、0 なら「無料」と表示されます。')}
-          >
-            <Input
-              id={field.name}
-              name={field.name}
-              value={field.state.value}
-              inputMode="numeric"
-              placeholder="3000"
-              disabled={disabled}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-            />
-          </Field>
+            inputMode="numeric"
+            placeholder="3000"
+            disabled={disabled}
+          />
         )}
       </form.Field>
 
       <form.Field name="memo" validators={{ onChange: ({ value }) => validateMemoValue(value) }}>
         {(field) => (
-          <Field
+          <TextareaField
+            field={field}
             label={t('メモ (任意)')}
-            htmlFor={field.name}
-            error={fieldError(field.state.meta)}
             hint={t('集合場所、持ち物、支払い方法など。')}
-          >
-            <Textarea
-              id={field.name}
-              name={field.name}
-              rows={4}
-              maxLength={LIMITS.memoMax}
-              value={field.state.value}
-              placeholder={t('集合: 渋谷駅ハチ公前\n会費は当日現金でお願いします')}
-              disabled={disabled}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-            />
-          </Field>
+            rows={4}
+            maxLength={LIMITS.memoMax}
+            placeholder={t('集合: 渋谷駅ハチ公前\n会費は当日現金でお願いします')}
+            disabled={disabled}
+          />
         )}
       </form.Field>
     </>

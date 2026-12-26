@@ -1,13 +1,15 @@
+import { LIMITS } from '@tsudou/shared/limits';
 import type { Candidate } from '@tsudou/shared/types';
 import { describe, expect, it } from 'vitest';
 import { AppError } from './errors';
 import {
-  LIMITS,
   normalizeOptionalText,
   reconcileChoices,
   validateCandidates,
   validateChoices,
   validateFee,
+  validateMemo,
+  validateMessage,
   validateName,
   validateTitle,
 } from './validate';
@@ -41,6 +43,21 @@ describe('normalizeOptionalText', () => {
 
   it('上限超過を拒否する', () => {
     expect(() => normalizeOptionalText('a'.repeat(11), 'メモ', 10)).toThrow(/10文字/);
+  });
+});
+
+describe.each([
+  ['メモ', validateMemo, LIMITS.memoMax],
+  ['メッセージ', validateMessage, LIMITS.messageMax],
+] as const)('任意入力の%s', (label, validate, max) => {
+  it('上限ちょうどまで受け付け、超えたら項目名と上限を示して拒否する', () => {
+    expect(validate('a'.repeat(max))).toHaveLength(max);
+    expect(() => validate('a'.repeat(max + 1))).toThrow(`${label}は${max}文字以内`);
+  });
+
+  it('前後の空白を除き、空なら null にする', () => {
+    expect(validate(' 補足 ')).toBe('補足');
+    expect(validate('  ')).toBeNull();
   });
 });
 

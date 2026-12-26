@@ -1,4 +1,4 @@
-// Retake the screenshots for the guide page (src/routes/guide.tsx) with sample data.
+// Retake the screenshots for the guide page (src/components/guide/) with sample data.
 //
 // Prerequisite: start `pnpm run dev` (API and UI) (one sample event per language is created
 // in the local D1 and left closed at the end). The browser is the installed
@@ -7,7 +7,7 @@
 //   pnpm run guide:capture
 //
 // Images are overwritten in src/assets/guide/<ja|en>/ per display language, and their dimensions
-// are written to src/assets/guide/sizes.json (read by guide.tsx).
+// are written to src/assets/guide/sizes.json (read by guide-parts.tsx).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { english } from '../src/lib/translations.ts';
@@ -72,7 +72,7 @@ const maskOrigin = (page) =>
 
 const card = (page, text) => page.locator('section').filter({ hasText: text }).first();
 
-/** Image dimensions (CSS pixels), used for width / height in guide.tsx. */
+/** Image dimensions (CSS pixels), used for width / height in guide-parts.tsx. */
 const sizes = {};
 
 /** Capture one language. */

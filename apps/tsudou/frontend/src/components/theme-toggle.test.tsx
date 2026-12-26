@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { THEME_COLORS, THEME_KEY } from '../lib/theme';
+import { THEME_KEY } from '../lib/theme';
 import { PALETTE_KEY, THEME_PRESETS } from '../lib/theme-presets';
 import { ThemeToggle } from './theme-toggle';
 
@@ -55,11 +55,11 @@ describe('ThemeToggle theme-color', () => {
     const user = userEvent.setup();
     const meta = document.querySelector('meta[name="theme-color"]')!;
     render(<ThemeToggle />);
-    expect(meta).toHaveAttribute('content', THEME_COLORS.light);
+    expect(meta).toHaveAttribute('content', THEME_PRESETS[0].light);
 
     await user.click(screen.getByRole('button', { name: 'テーマを選択' }));
     await user.click(screen.getByRole('button', { name: 'ダーク' }));
-    expect(meta).toHaveAttribute('content', THEME_COLORS.dark);
+    expect(meta).toHaveAttribute('content', THEME_PRESETS[0].dark);
   });
 });
 

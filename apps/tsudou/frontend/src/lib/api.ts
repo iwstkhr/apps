@@ -1,5 +1,5 @@
 import { ApiError, parseApiError } from './errors';
-import type { AnswerView, CandidateInput, Choice, EventView } from './types';
+import type { AnswerInput, AnswerView, EventInput, EventView } from './types';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -49,12 +49,9 @@ async function request<T>(
 const eventPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}`;
 const answerPath = (answerId: string) => `/answers/${encodeURIComponent(answerId)}`;
 
-export async function createEvent(input: {
-  title: string;
-  fee: number | null;
-  memo: string | null;
-  candidates: CandidateInput[];
-}): Promise<{ eventId: string; manageToken: string }> {
+export async function createEvent(
+  input: EventInput,
+): Promise<{ eventId: string; manageToken: string }> {
   return request('POST', '/events', { body: input });
 }
 
@@ -72,13 +69,9 @@ export async function updateEvent({
   eventId,
   manageToken,
   ...patch
-}: {
+}: Partial<EventInput> & {
   eventId: string;
   manageToken: string;
-  title?: string;
-  fee?: number | null;
-  memo?: string | null;
-  candidates?: CandidateInput[];
   closed?: boolean;
 }): Promise<EventView> {
   return request('PATCH', eventPath(eventId), { body: patch, tokens: { manageToken } });
@@ -91,12 +84,7 @@ export async function deleteEvent(eventId: string, manageToken: string): Promise
 export async function submitAnswer({
   eventId,
   ...answer
-}: {
-  eventId: string;
-  name: string;
-  message: string | null;
-  choices: Choice[];
-}): Promise<{ answer: AnswerView; editToken: string }> {
+}: AnswerInput & { eventId: string }): Promise<{ answer: AnswerView; editToken: string }> {
   return request('POST', `${eventPath(eventId)}/answers`, { body: answer });
 }
 
@@ -104,13 +92,7 @@ export async function updateAnswer({
   answerId,
   editToken,
   ...answer
-}: {
-  answerId: string;
-  editToken: string;
-  name: string;
-  message: string | null;
-  choices: Choice[];
-}): Promise<AnswerView> {
+}: AnswerInput & { answerId: string; editToken: string }): Promise<AnswerView> {
   return request('PUT', answerPath(answerId), { body: answer, tokens: { editToken } });
 }
 

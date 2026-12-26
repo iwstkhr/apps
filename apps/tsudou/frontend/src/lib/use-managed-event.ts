@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router';
 import { deleteAnswer, deleteEvent, updateEvent } from './api';
 import { useConfirm } from './confirm';
-import type { EventFormInput } from './event-form';
 import { t } from './i18n';
 import { forgetEventKeys } from './keyring';
+import type { EventInput } from './types';
 import { useAsyncAction } from './use-async-action';
 import { useEvent } from './use-event';
 import { useManageTokenFromHash } from './use-event-keys';
@@ -19,7 +19,7 @@ export function useManagedEvent(eventId: string | undefined, hash: string) {
   const confirm = useConfirm();
   const [saved, flashSaved] = useFlash();
 
-  const save = (values: EventFormInput) => {
+  const save = (values: EventInput) => {
     if (!eventId || !event || !manageToken) return;
     return run(async () => {
       replace(await updateEvent({ eventId, manageToken, ...values }));

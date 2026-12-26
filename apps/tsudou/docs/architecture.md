@@ -116,7 +116,7 @@ frontend/                       Frontend (@tsudou/frontend)
    ├─ routes/                   Screens (root / home / guide / event-created / event-public /
    │                            event-manage / not-found)
    ├─ assets/guide/             Guide screenshots (ja/ and en/) and their sizes (sizes.json)
-   ├─ components/               UI components and ui/ primitives
+   ├─ components/               UI components, ui/ primitives, and guide/ (guide page sections)
    └─ lib/                      api, query-client, errors, storage, urls, format,
                                 form-validators, tally, and hooks
 
@@ -297,7 +297,9 @@ Public and management pages share a query key, displaying cached data immediatel
 
 `usePublicEvent` and `useManagedEvent` compose fetching, mutations, keys, and cache updates for the public and management screens.
 `useEventKeys` imports keys from URL fragments into memory and immediately removes the fragments.
-Routes render the resulting state and delegate operations to these hooks.
+Routes render the resulting state and delegate operations to these hooks. While there is no event to show, both routes render `EventUnavailable` (loading, not found, or failed to load).
+
+`useModalDialog` (`lib/use-modal-dialog.ts`) provides the shared behavior of every `<dialog>`: opening it as a modal, moving and restoring focus, and closing on Esc or a backdrop click. Each dialog component keeps its own appearance.
 
 `useAsyncAction` uses one mutation that runs the supplied operation, rather than separate mutations per action, so saving, closing, and deleting on one page share a pending flag and errors.
 Event creation (`Home`) has only one operation and passes `createEvent` directly to `useMutation`.
@@ -319,7 +321,7 @@ They survive app navigation but disappear on reload or tab closure.
 Management URLs (`#k=...`) and response edit URLs (`#a=...&k=...`) carry them between sessions.
 
 At startup, `purgeLegacyTokens` in `storage.ts` removes tokens previously stored in `localStorage` (`tsudou:hosted` / `tsudou:answered`).
-Because `localStorage` can throw in situations such as private browsing, failures are caught and ignored.
+Because `localStorage` can throw in situations such as private browsing, all access goes through `readStored` / `writeStored` in `storage.ts`, which never throw. Only the language choice needs to know about a failed write, to keep it in memory.
 
 ### Theme
 
@@ -439,9 +441,10 @@ Frontend tests (`frontend/vite.config.ts`, `frontend/src/**/*.test.{ts,tsx}`) us
 | Validation and normalization | `validate.test.ts` |
 | Tokens | `tokens.test.ts` (hashing and constant-time comparison) |
 | Retention | `retention.test.ts` |
-| Frontend pure functions | `format.test.ts` / `errors.test.ts` / `form-validators.test.ts` / `answer-draft.test.ts` / `candidate-draft.test.ts` / `urls.test.ts` / `keyring.test.ts` |
+| Frontend pure functions | `format.test.ts` / `errors.test.ts` / `form-validators.test.ts` / `answer-draft.test.ts` / `candidate-draft.test.ts` / `urls.test.ts` / `keyring.test.ts` / `storage.test.ts` |
 | Data-fetching hooks | `use-event.test.tsx` / `use-async-action.test.tsx` / `event-actions.test.tsx` (fresh `createQueryClient()` per test, mocked `api.ts`) |
-| Components | `answer-form.test.tsx` / `answer-grid.test.tsx` / `share-link-box.test.tsx` / `event-url-boxes.test.tsx` / `root.test.tsx` (Testing Library) |
+| Dialog behavior | `use-modal-dialog.test.tsx` / `confirm-dialog.test.tsx` |
+| Components | `answer-form.test.tsx` / `answer-grid.test.tsx` / `event-unavailable.test.tsx` / `share-link-box.test.tsx` / `event-url-boxes.test.tsx` / `root.test.tsx` (Testing Library) |
 
 ### E2E tests
 

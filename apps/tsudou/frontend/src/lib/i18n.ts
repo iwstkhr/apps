@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { readStored, writeStored } from './storage';
 import { english } from './translations';
 
 export type Language = 'ja' | 'en';
@@ -18,13 +19,8 @@ function getBrowserLanguage(): Language {
 
 export function getLanguage(): Language {
   if (unsavedLanguage) return unsavedLanguage;
-  try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (saved === 'ja' || saved === 'en') return saved;
-  } catch {
-    // Use the browser preference when storage is unavailable.
-  }
-  return getBrowserLanguage();
+  const saved = readStored(LANGUAGE_KEY);
+  return saved === 'ja' || saved === 'en' ? saved : getBrowserLanguage();
 }
 
 export function applyLanguage(language: Language) {
@@ -41,13 +37,8 @@ export function applyLanguage(language: Language) {
 }
 
 export function setLanguage(language: Language) {
-  try {
-    localStorage.setItem(LANGUAGE_KEY, language);
-    unsavedLanguage = null;
-  } catch {
-    unsavedLanguage = language;
-    // Keep the current choice in memory if browser storage is unavailable.
-  }
+  // Keep the current choice in memory if browser storage is unavailable.
+  unsavedLanguage = writeStored(LANGUAGE_KEY, language) ? null : language;
   applyLanguage(language);
   for (const listener of listeners) listener();
 }

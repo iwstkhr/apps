@@ -1,3 +1,5 @@
+import { readStored } from './storage';
+
 /** Slack-inspired palettes. IDs and header colors also appear in index.html and index.css. */
 export const THEME_PRESETS = [
   { id: 'default', label: 'インディゴ', accent: '#4f46e5', light: '#ffffff', dark: '#0f172b' },
@@ -22,10 +24,6 @@ export function isThemePalette(value: unknown): value is ThemePalette {
 }
 
 export function readThemePalette(): ThemePalette {
-  try {
-    const saved = localStorage.getItem(PALETTE_KEY);
-    return isThemePalette(saved) ? saved : 'default';
-  } catch {
-    return 'default';
-  }
+  const saved = readStored(PALETTE_KEY);
+  return isThemePalette(saved) ? saved : 'default';
 }

@@ -77,3 +77,5 @@ export function usePublicEvent(eventId: string | undefined, hash: string) {
     removeMyAnswer,
   };
 }
+
+export type PublicEvent = ReturnType<typeof usePublicEvent>;

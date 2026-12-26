@@ -1,13 +1,14 @@
 import { useLocation, useParams } from 'react-router';
-import { AnswerForm } from '../components/answer-form';
 import { AnswerGrid } from '../components/answer-grid';
+import { AnswerMessages } from '../components/answer-messages';
 import { EventSummary } from '../components/event-summary';
-import { NotFoundCard } from '../components/not-found-card';
+import { EventUnavailable } from '../components/event-unavailable';
+import { MyAnswerCard } from '../components/my-answer-card';
 import { ShareLinkBox } from '../components/share-link-box';
 import { TextLink } from '../components/text-link';
-import { Alert, Button, Card, LoadingBlock } from '../components/ui';
+import { Card } from '../components/ui';
 import { t, useLanguage } from '../lib/i18n';
-import { answerEditUrl, managePath, shareUrl } from '../lib/urls';
+import { managePath, shareUrl } from '../lib/urls';
 import { usePublicEvent } from '../lib/use-public-event';
 
 export function EventPublic() {
@@ -31,24 +32,16 @@ export function EventPublic() {
     removeMyAnswer,
   } = usePublicEvent(eventId, location.hash);
 
-  if (loading && !event) {
-    return <LoadingBlock />;
-  }
-
-  if (notFound) {
+  if (!event) {
     return (
-      <NotFoundCard
-        title={t('イベントが見つかりません')}
-        message={t('URL が正しいか確認してください。イベントが削除された可能性もあります。')}
+      <EventUnavailable
+        loading={loading}
+        notFound={notFound}
+        error={error}
+        notFoundMessage={t(
+          'URL が正しいか確認してください。イベントが削除された可能性もあります。',
+        )}
       />
-    );
-  }
-
-  if (error || !event || !eventId) {
-    return (
-      <Alert variant="error" title={t('読み込みに失敗しました')}>
-        {error ?? t('不明なエラーが発生しました')}
-      </Alert>
     );
   }
 
@@ -85,96 +78,21 @@ export function EventPublic() {
             highlightAnswerId={myAnswer?.id ?? null}
           />
         </div>
-
-        {event.answers.some((a) => a.message) && (
-          <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-            {event.answers
-              .filter((a) => a.message)
-              .map((a) => (
-                <li key={a.id} className="text-sm">
-                  <span className="font-medium text-slate-700 dark:text-slate-200">{a.name}</span>
-                  <span className="mx-1.5 text-slate-300">|</span>
-                  <span className="whitespace-pre-wrap text-slate-600 dark:text-slate-400">
-                    {a.message}
-                  </span>
-                </li>
-              ))}
-          </ul>
-        )}
+        <AnswerMessages answers={event.answers} />
       </Card>
 
-      <Card>
-        <h2 className="text-base font-bold">
-          {myAnswer ? t('自分の回答を編集') : t('出欠を回答する')}
-        </h2>
-
-        {event.closed ? (
-          <div className="mt-3">
-            <Alert variant="warning">
-              {t('このイベントは締め切られているため、回答できません。')}
-            </Alert>
-          </div>
-        ) : (
-          <>
-            {justSaved && (
-              <div className="mt-3">
-                <Alert variant="success">{t('回答を保存しました。')}</Alert>
-              </div>
-            )}
-            {formError && (
-              <div className="mt-3">
-                <Alert variant="error">{formError}</Alert>
-              </div>
-            )}
-            {keyIsStale && (
-              <div className="mt-3">
-                <Alert variant="warning">
-                  {t(
-                    '回答編集 URL に対応する回答が見つかりません。すでに削除された可能性があります。',
-                  )}
-                </Alert>
-              </div>
-            )}
-            {myAnswer && mine && (
-              <div className="mt-3">
-                <ShareLinkBox
-                  label={t('回答編集 URL')}
-                  description={t(
-                    'あとで回答を変更・削除するにはこの URL が必要です。ページを閉じる前にブックマークするか自分宛てに送ってください。他の人には共有しないでください。',
-                  )}
-                  url={answerEditUrl(eventId, mine)}
-                  tone="warning"
-                />
-              </div>
-            )}
-
-            <div className="mt-4">
-              {/* Changing key recreates the draft when the target changes */}
-              <AnswerForm
-                key={`${event.id}:${myAnswer?.id ?? 'new'}:${event.candidates.map((c) => c.id).join(',')}`}
-                candidates={event.candidates}
-                initialDraft={initialDraft}
-                onSubmit={(draft) => void save(draft)}
-                submitting={submitting}
-                mode={myAnswer ? 'edit' : 'create'}
-              />
-            </div>
-
-            {myAnswer && (
-              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <Button
-                  variant="danger"
-                  size="sm"
-                  disabled={submitting}
-                  onClick={() => void removeMyAnswer()}
-                >
-                  {t('自分の回答を削除')}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
+      <MyAnswerCard
+        event={event}
+        mine={mine}
+        myAnswer={myAnswer}
+        keyIsStale={keyIsStale}
+        initialDraft={initialDraft}
+        submitting={submitting}
+        formError={formError}
+        justSaved={justSaved}
+        save={save}
+        removeMyAnswer={removeMyAnswer}
+      />
 
       <ShareLinkBox label={t('このイベントの共有 URL')} url={shareUrl(event.id)} qrCode />
     </div>

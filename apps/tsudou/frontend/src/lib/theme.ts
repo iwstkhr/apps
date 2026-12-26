@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { readStored, writeStored } from './storage';
 import { PALETTE_KEY, readThemePalette, THEME_PRESETS, type ThemePalette } from './theme-presets';
 
 /**
@@ -16,25 +17,9 @@ export type ResolvedTheme = 'light' | 'dark';
 export const THEME_KEY = 'tsudou:theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-/** Color of the browser UI (address bar and the title bar after installation). Matches the header background (white / slate-900) */
-export const THEME_COLORS: Record<ResolvedTheme, string> = { light: '#ffffff', dark: '#0f172b' };
-
 export function readThemePreference(): ThemePreference {
-  try {
-    const raw = localStorage.getItem(THEME_KEY);
-    return raw === 'light' || raw === 'dark' ? raw : 'system';
-  } catch {
-    return 'system';
-  }
-}
-
-function writeThemePreference(preference: ThemePreference): void {
-  try {
-    if (preference === 'system') localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, preference);
-  } catch {
-    // e.g. private mode. It only means the choice is not remembered next time, so this can be ignored
-  }
+  const saved = readStored(THEME_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
 }
 
 function systemPrefersDark(): boolean {
@@ -50,6 +35,7 @@ function applyTheme(theme: ResolvedTheme, palette: ThemePalette): void {
   const preset = THEME_PRESETS.find((entry) => entry.id === palette) ?? THEME_PRESETS[0];
   document.documentElement.dataset.palette = palette;
   document.documentElement.dataset.theme = theme;
+  // Color of the browser UI (address bar and the title bar after installation). Matches the header background
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', preset[theme]);
 }
 
@@ -69,18 +55,14 @@ export function useTheme() {
     return () => media.removeEventListener('change', onChange);
   }, [preference, palette]);
 
+  // When storage is unavailable, the choice is only not remembered next time, so write failures are ignored
   const setPreference = useCallback((next: ThemePreference) => {
-    writeThemePreference(next);
+    writeStored(THEME_KEY, next === 'system' ? null : next);
     setPreferenceState(next);
   }, []);
 
   const setPalette = useCallback((next: ThemePalette) => {
-    try {
-      if (next === 'default') localStorage.removeItem(PALETTE_KEY);
-      else localStorage.setItem(PALETTE_KEY, next);
-    } catch {
-      // Keep the choice in memory when storage is unavailable.
-    }
+    writeStored(PALETTE_KEY, next === 'default' ? null : next);
     setPaletteState(next);
   }, []);
 

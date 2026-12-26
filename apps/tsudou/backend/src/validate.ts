@@ -4,9 +4,7 @@ import type { AnswerStatus, Candidate, CandidateInput, Choice } from '@tsudou/sh
 import { validationError } from './errors';
 import { generateCandidateId } from './tokens';
 
-export { LIMITS };
-
-/** Sets used for validation. Separate from the UI display order (answer-form.tsx), so they are not merged. */
+/** Sets used for validation. Separate from the UI display order (choices-editor.tsx), so they are not merged. */
 const STATUSES: readonly AnswerStatus[] = ['YES', 'NO', 'MAYBE'];
 
 /** Trim surrounding whitespace. Returns null if the result is empty (empty strings are not stored). */
@@ -39,6 +37,14 @@ export function validateTitle(value: string | null | undefined): string {
 
 export function validateName(value: string | null | undefined): string {
   return validateRequiredText(value, 'お名前', LIMITS.nameMax);
+}
+
+export function validateMemo(value: string | null | undefined): string | null {
+  return normalizeOptionalText(value, 'メモ', LIMITS.memoMax);
+}
+
+export function validateMessage(value: string | null | undefined): string | null {
+  return normalizeOptionalText(value, 'メッセージ', LIMITS.messageMax);
 }
 
 export function validateFee(value: number | null | undefined): number | null {

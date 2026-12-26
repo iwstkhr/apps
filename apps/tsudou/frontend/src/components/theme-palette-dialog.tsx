@@ -1,9 +1,10 @@
-import { type CSSProperties, useEffect, useId, useRef } from 'react';
+import { type CSSProperties, useId, useRef } from 'react';
 import { cx } from '../lib/cx';
 import { t, useLanguage } from '../lib/i18n';
 import type { ThemePreference } from '../lib/theme';
 import { THEME_PRESETS, type ThemePalette } from '../lib/theme-presets';
-import { Button } from './ui';
+import { useModalDialog } from '../lib/use-modal-dialog';
+import { DialogCloseButton } from './dialog-close-button';
 
 export function ThemePaletteDialog({
   palette,
@@ -19,33 +20,17 @@ export function ThemePaletteDialog({
   onClose: () => void;
 }) {
   useLanguage();
-  const ref = useRef<HTMLDialogElement>(null);
+  const selectedModeRef = useRef<HTMLButtonElement>(null);
+  const dialogProps = useModalDialog({ onClose, initialFocus: selectedModeRef });
   const titleId = useId();
   const hintId = useId();
   const groupName = useId();
 
-  useEffect(() => {
-    const dialog = ref.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog?.showModal();
-    dialog?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
-    return () => {
-      dialog?.close();
-      opener?.focus();
-    };
-  }, []);
-
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Esc closes the native modal via onCancel.
     <dialog
-      ref={ref}
+      {...dialogProps}
       aria-labelledby={titleId}
       aria-describedby={hintId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl bg-white p-0 text-slate-900 shadow-xl ring-1 ring-slate-200 backdrop:bg-black/50 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
     >
       <div className="p-5">
@@ -67,6 +52,7 @@ export function ThemePaletteDialog({
             ).map(([value, label]) => (
               <button
                 key={value}
+                ref={preference === value ? selectedModeRef : undefined}
                 type="button"
                 aria-pressed={preference === value}
                 onClick={() => onPreferenceChange(value)}
@@ -133,11 +119,7 @@ export function ThemePaletteDialog({
             </label>
           ))}
         </fieldset>
-        <div className="mt-4 flex justify-end">
-          <Button type="button" size="sm" variant="secondary" onClick={onClose}>
-            {t('閉じる')}
-          </Button>
-        </div>
+        <DialogCloseButton onClick={onClose} />
       </div>
     </dialog>
   );

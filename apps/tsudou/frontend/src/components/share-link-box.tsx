@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { cx } from '../lib/cx';
 import { t, useLanguage } from '../lib/i18n';
 import { useFlash } from '../lib/use-flash';
+import { DialogCloseButton } from './dialog-close-button';
 import { ModalDialog } from './modal-dialog';
 import { QrCodeDialog } from './qr-code-dialog';
 import { Button, buttonClassName } from './ui';
@@ -140,11 +141,7 @@ function ManualCopyDialog({
         onFocus={(e) => e.currentTarget.select()}
         className="mt-4 block w-full rounded-lg border-0 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:ring-inset dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700 dark:focus:ring-indigo-400"
       />
-      <div className="mt-4 flex justify-end">
-        <Button type="button" size="sm" variant="secondary" onClick={onClose}>
-          {t('閉じる')}
-        </Button>
-      </div>
+      <DialogCloseButton onClick={onClose} />
     </ModalDialog>
   );
 }

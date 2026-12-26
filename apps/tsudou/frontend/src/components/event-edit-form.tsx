@@ -1,8 +1,8 @@
 import { useForm } from '@tanstack/react-form';
 import { candidatesToDrafts } from '../lib/candidate-draft';
-import { type EventFormInput, type EventFormValues, eventFormToInput } from '../lib/event-form';
+import { type EventFormValues, eventFormToInput } from '../lib/event-form';
 import { t, useLanguage } from '../lib/i18n';
-import type { EventView } from '../lib/types';
+import type { EventInput, EventView } from '../lib/types';
 import { EventFormFields } from './event-form-fields';
 import { Alert, Button } from './ui';
 
@@ -21,7 +21,7 @@ export function EventEditForm({
   saving: boolean;
   saved: boolean;
   error: string | null;
-  onSave: (values: EventFormInput) => void;
+  onSave: (values: EventInput) => void;
 }) {
   useLanguage();
   const form = useForm({

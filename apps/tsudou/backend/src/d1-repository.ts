@@ -104,13 +104,33 @@ async function run<T>(context: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
+type Rows = { events: EventRow; answers: AnswerRow };
+
+/**
+ * INSERT every column of the row and return the inserted row.
+ * Columns and values both come from the row, so they cannot get out of step, and a missing column is a type error.
+ */
+function prepareInsert<T extends keyof Rows>(
+  db: D1Database,
+  table: T,
+  row: Rows[T],
+): D1PreparedStatement {
+  const columns = Object.keys(row);
+  const placeholders = columns.map(() => '?');
+  return db
+    .prepare(
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING *`,
+    )
+    .bind(...Object.values(row));
+}
+
 /**
  * SET only the keys present in patch and return the updated row.
  * Updating a missing row is unexpected (callers check that it exists), so it is INTERNAL.
  */
 function prepareUpdate(
   db: D1Database,
-  table: 'events' | 'answers',
+  table: keyof Rows,
   columns: Record<string, true>,
   id: string,
   patch: Record<string, unknown>,
@@ -156,26 +176,18 @@ export function createD1Repository(db: D1Database): Repository {
     async createEvent(input: NewEvent) {
       const timestamp = new Date().toISOString();
       const row = await run('createEvent', () =>
-        db
-          .prepare(
-            `INSERT INTO events
-               (id, title, fee, memo, candidates, closed, manage_token_hash, expires_at, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             RETURNING *`,
-          )
-          .bind(
-            input.id,
-            input.title,
-            input.fee,
-            input.memo,
-            JSON.stringify(input.candidates),
-            input.closed ? 1 : 0,
-            input.manageTokenHash,
-            input.expiresAt,
-            timestamp,
-            timestamp,
-          )
-          .first<EventRow>(),
+        prepareInsert(db, 'events', {
+          id: input.id,
+          title: input.title,
+          fee: input.fee,
+          memo: input.memo,
+          candidates: JSON.stringify(input.candidates),
+          closed: input.closed ? 1 : 0,
+          manage_token_hash: input.manageTokenHash,
+          expires_at: input.expiresAt,
+          created_at: timestamp,
+          updated_at: timestamp,
+        }).first<EventRow>(),
       );
       return toEvent(row as EventRow);
     },
@@ -213,25 +225,17 @@ export function createD1Repository(db: D1Database): Repository {
     async createAnswer(input: NewAnswer) {
       const timestamp = new Date().toISOString();
       const row = await run('createAnswer', () =>
-        db
-          .prepare(
-            `INSERT INTO answers
-               (id, event_id, name, message, choices, edit_token_hash, expires_at, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             RETURNING *`,
-          )
-          .bind(
-            input.id,
-            input.eventId,
-            input.name,
-            input.message,
-            JSON.stringify(input.choices),
-            input.editTokenHash,
-            input.expiresAt,
-            timestamp,
-            timestamp,
-          )
-          .first<AnswerRow>(),
+        prepareInsert(db, 'answers', {
+          id: input.id,
+          event_id: input.eventId,
+          name: input.name,
+          message: input.message,
+          choices: JSON.stringify(input.choices),
+          edit_token_hash: input.editTokenHash,
+          expires_at: input.expiresAt,
+          created_at: timestamp,
+          updated_at: timestamp,
+        }).first<AnswerRow>(),
       );
       return toAnswer(row as AnswerRow);
     },

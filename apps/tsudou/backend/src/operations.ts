@@ -1,21 +1,19 @@
 import type { AnswerView, EventView } from '@tsudou/shared/types';
 import type * as z from 'zod';
 import { AppError, duplicateNameError, forbiddenError, notFoundError } from './errors';
-import type { AnswerRecord, EventPatch, EventRecord, Repository } from './repository';
+import type { AnswerPatch, AnswerRecord, EventPatch, EventRecord, Repository } from './repository';
 import { expiresAtFrom, isExpired } from './retention';
 import type { AnswerBodySchema, CreateEventBodySchema, UpdateEventBodySchema } from './schemas';
 import { generateEventId, generateToken, hashToken, verifyToken } from './tokens';
 import {
-  LIMITS,
-  normalizeOptionalText,
   validateCandidates,
   validateChoices,
   validateFee,
+  validateMemo,
+  validateMessage,
   validateName,
   validateTitle,
 } from './validate';
-
-export type { AnswerView, EventView } from '@tsudou/shared/types';
 
 /**
  * Copy into a type that has only the fields safe to expose.
@@ -75,7 +73,7 @@ async function loadAnswer(repo: Repository, answerId: string): Promise<AnswerRec
   return answer;
 }
 
-/** Reject if closed. Shared by creating and updating responses. */
+/** Reject if closed. */
 function assertOpen(event: EventRecord): void {
   if (event.closed) {
     throw new AppError('CLOSED', 'このイベントは締め切られています');
@@ -123,7 +121,7 @@ export async function createEvent(repo: Repository, args: CreateEventArgs) {
     expiresAt: expiresAtFrom(),
     title: validateTitle(args.title),
     fee: validateFee(args.fee),
-    memo: normalizeOptionalText(args.memo, 'メモ', LIMITS.memoMax),
+    memo: validateMemo(args.memo),
     candidates: validateCandidates(args.candidates, { rejectPast: true }),
     closed: false,
     manageTokenHash: hashToken(manageToken),
@@ -155,8 +153,7 @@ export async function updateEvent(repo: Repository, args: UpdateEventArgs): Prom
   const patch: EventPatch = {};
   if (args.title != null) patch.title = validateTitle(args.title);
   if (args.fee !== undefined) patch.fee = validateFee(args.fee);
-  if (args.memo !== undefined)
-    patch.memo = normalizeOptionalText(args.memo, 'メモ', LIMITS.memoMax);
+  if (args.memo !== undefined) patch.memo = validateMemo(args.memo);
   if (args.closed != null) patch.closed = args.closed;
   if (args.candidates) patch.candidates = validateCandidates(args.candidates);
 
@@ -176,14 +173,35 @@ export async function deleteEvent(
 
 // --------------------------------------------------------------- answers
 
-export type SubmitAnswerArgs = z.infer<typeof AnswerBodySchema> & { eventId: string };
+type AnswerBody = z.infer<typeof AnswerBodySchema>;
+
+/**
+ * Validate and normalize a response body against its event. Shared by creating and updating responses.
+ * When updating, pass the response's own id so it can keep its name.
+ */
+async function validateAnswerBody(
+  repo: Repository,
+  event: EventRecord,
+  body: AnswerBody,
+  ownAnswerId?: string,
+): Promise<Required<AnswerPatch>> {
+  assertOpen(event);
+
+  const name = validateName(body.name);
+  assertNameAvailable(await repo.listAnswersByEvent(event.id), name, ownAnswerId);
+
+  return {
+    name,
+    message: validateMessage(body.message),
+    choices: validateChoices(body.choices, event.candidates),
+  };
+}
+
+export type SubmitAnswerArgs = AnswerBody & { eventId: string };
 
 export async function submitAnswer(repo: Repository, args: SubmitAnswerArgs) {
   const event = await loadEvent(repo, args.eventId);
-  assertOpen(event);
-
-  const name = validateName(args.name);
-  assertNameAvailable(await repo.listAnswersByEvent(event.id), name);
+  const body = await validateAnswerBody(repo, event, args);
 
   const editToken = generateToken();
   const answer = await repo.createAnswer({
@@ -191,9 +209,7 @@ export async function submitAnswer(repo: Repository, args: SubmitAnswerArgs) {
     eventId: event.id,
     // Inherit the event's expiry so the response is deleted together with the event
     expiresAt: event.expiresAt,
-    name,
-    message: normalizeOptionalText(args.message, 'メッセージ', LIMITS.messageMax),
-    choices: validateChoices(args.choices, event.candidates),
+    ...body,
     editTokenHash: hashToken(editToken),
   });
 
@@ -201,7 +217,7 @@ export async function submitAnswer(repo: Repository, args: SubmitAnswerArgs) {
   return { answer: toAnswerView(answer), editToken };
 }
 
-export type UpdateAnswerArgs = z.infer<typeof AnswerBodySchema> & {
+export type UpdateAnswerArgs = AnswerBody & {
   answerId: string;
   editToken: string;
 };
@@ -213,16 +229,10 @@ export async function updateAnswer(repo: Repository, args: UpdateAnswerArgs): Pr
   }
 
   const event = await loadEvent(repo, answer.eventId);
-  assertOpen(event);
-
-  const name = validateName(args.name);
-  assertNameAvailable(await repo.listAnswersByEvent(event.id), name, answer.id);
-
-  const updated = await repo.updateAnswer(answer.id, {
-    name,
-    message: normalizeOptionalText(args.message, 'メッセージ', LIMITS.messageMax),
-    choices: validateChoices(args.choices, event.candidates),
-  });
+  const updated = await repo.updateAnswer(
+    answer.id,
+    await validateAnswerBody(repo, event, args, answer.id),
+  );
 
   return toAnswerView(updated);
 }
