@@ -1,25 +1,14 @@
 import { gzipSync } from 'node:zlib';
 import { test as base, expect, type Page } from '@playwright/test';
-import type { ShelterGeoJsonFeature, ShelterGeoJsonProperties } from '../app/types/shelter';
+import type { ShelterGeoJsonFeature } from '../app/types/shelter';
+import type { ShelterTypeLabel } from '../app/types/shelter-type';
 
 export type Options = {
   /** fixture: serve only SHELTERS below / real: use the real data in the repository */
   dataset: 'fixture' | 'real';
 };
 
-type Designations = Partial<
-  Pick<
-    ShelterGeoJsonProperties,
-    | '洪水'
-    | '崖崩れ、土石流及び地滑り'
-    | '高潮'
-    | '地震'
-    | '津波'
-    | '大規模な火事'
-    | '内水氾濫'
-    | '火山現象'
-  >
->;
+type Designations = Partial<Record<ShelterTypeLabel, string>>;
 
 export function feature(
   id: string,

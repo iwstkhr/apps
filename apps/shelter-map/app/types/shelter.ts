@@ -1,4 +1,9 @@
-import { type ShelterType, ShelterTypeJapanese, shelterTypeKeys } from '~/types/shelter-type';
+import {
+  type ShelterType,
+  ShelterTypeJapanese,
+  type ShelterTypeLabel,
+  shelterTypeKeys,
+} from '~/types/shelter-type';
 
 export interface Shelter {
   id: string;
@@ -9,20 +14,12 @@ export interface Shelter {
   longitude: number;
 }
 
-export interface ShelterGeoJsonProperties {
+export interface ShelterGeoJsonProperties extends Record<ShelterTypeLabel, string> {
   NO: number;
   共通ID: string;
   都道府県名及び市町村名: string;
   '施設・場所名': string;
   住所: string;
-  洪水: string;
-  '崖崩れ、土石流及び地滑り': string;
-  高潮: string;
-  地震: string;
-  津波: string;
-  大規模な火事: string;
-  内水氾濫: string;
-  火山現象: string;
   指定避難所との住所同一: string;
   備考: string;
 }

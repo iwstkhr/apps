@@ -14,12 +14,16 @@ import { SHELTER_TYPE_COLORS, type ShelterTypeKey } from '~/types/shelter-type';
 
 type ShelterLayerKind = 'circle' | 'marker';
 
-interface ShelterLayerEntry {
+/** What a shelter's layer looks like; a change to any of these recreates the layer. */
+interface ShelterLayerAppearance {
   kind: ShelterLayerKind;
   style: ShelterLayerStyle;
-  layer: L.Layer;
   /** Match style only: the fill color, which follows the selected disaster types. */
   matchColor?: string;
+}
+
+interface ShelterLayerEntry extends ShelterLayerAppearance {
+  layer: L.Layer;
   /** Circles only: the zoom-dependent scale their radius was last set with. */
   radiusScale?: number;
 }
@@ -45,6 +49,23 @@ export function getShelterMatchColor(selectedTypes: readonly ShelterTypeKey[]): 
   return selectedTypes.length === 1 && onlyType
     ? SHELTER_TYPE_COLORS[onlyType]
     : SHELTER_MULTI_TYPE_MATCH_COLOR;
+}
+
+function getShelterLayerAppearance(
+  zoom: number,
+  count: number,
+  selectedTypes: readonly ShelterTypeKey[],
+): ShelterLayerAppearance {
+  const style = getShelterLayerStyle(selectedTypes);
+  return {
+    kind: shouldRenderShelterMarkers(zoom, count) ? 'marker' : 'circle',
+    style,
+    matchColor: style === 'match' ? getShelterMatchColor(selectedTypes) : undefined,
+  };
+}
+
+function hasSameAppearance(a: ShelterLayerAppearance, b: ShelterLayerAppearance): boolean {
+  return a.kind === b.kind && a.style === b.style && a.matchColor === b.matchColor;
 }
 
 const shelterPinIcons = new Map<string, L.DivIcon>();
@@ -75,10 +96,8 @@ function getCircleRadius(style: ShelterLayerStyle, radiusScale: number): number 
 
 function createShelterLayer(
   shelter: Shelter,
-  kind: ShelterLayerKind,
-  style: ShelterLayerStyle,
+  { kind, style, matchColor }: ShelterLayerAppearance,
   radiusScale: number,
-  matchColor: string | undefined,
 ): L.Layer {
   const latLng: L.LatLngTuple = [shelter.latitude, shelter.longitude];
   const layer =
@@ -103,21 +122,12 @@ export function syncShelterLayers(
   zoom: number,
   selectedTypes: readonly ShelterTypeKey[] = [],
 ): void {
-  const kind: ShelterLayerKind = shouldRenderShelterMarkers(zoom, shelters.length)
-    ? 'marker'
-    : 'circle';
+  const appearance = getShelterLayerAppearance(zoom, shelters.length, selectedTypes);
   const radiusScale = getShelterCircleRadiusScale(zoom);
-  const style = getShelterLayerStyle(selectedTypes);
-  const matchColor = style === 'match' ? getShelterMatchColor(selectedTypes) : undefined;
   const nextShelterIds = new Set(shelters.map((shelter) => shelter.id));
 
   for (const [shelterId, entry] of registry) {
-    if (
-      !nextShelterIds.has(shelterId) ||
-      entry.kind !== kind ||
-      entry.style !== style ||
-      entry.matchColor !== matchColor
-    ) {
+    if (!nextShelterIds.has(shelterId) || !hasSameAppearance(entry, appearance)) {
       group.removeLayer(entry.layer);
       registry.delete(shelterId);
     } else if (entry.kind === 'circle' && entry.radiusScale !== radiusScale) {
@@ -131,14 +141,12 @@ export function syncShelterLayers(
       continue;
     }
 
-    const layer = createShelterLayer(shelter, kind, style, radiusScale, matchColor);
+    const layer = createShelterLayer(shelter, appearance, radiusScale);
     layer.addTo(group);
     registry.set(shelter.id, {
-      kind,
-      style,
+      ...appearance,
       layer,
-      matchColor,
-      radiusScale: kind === 'circle' ? radiusScale : undefined,
+      radiusScale: appearance.kind === 'circle' ? radiusScale : undefined,
     });
   }
 }

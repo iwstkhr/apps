@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { ShelterTableHeader } from '~/components/table/shelter-table-header';
 import { ShelterTableRows } from '~/components/table/shelter-table-rows';
 import { useElementHeight } from '~/hooks/use-element-height';
-import { LG_MEDIA_QUERY, SM_MEDIA_QUERY, useMediaQuery } from '~/hooks/use-media-query';
+import { useScreenSize } from '~/hooks/use-media-query';
 import { cn } from '~/lib/cn';
 import type { Shelter } from '~/types/shelter';
 
@@ -32,9 +32,7 @@ export function MapTable({
   const rows = withinMapOnly ? visibleShelters : shelters;
   // The wide table fits only between the breakpoints. Phones and the narrow sidebar beside the
   // map on wide screens show each shelter as a card instead.
-  const isSm = useMediaQuery(SM_MEDIA_QUERY, true);
-  const isLg = useMediaQuery(LG_MEDIA_QUERY);
-  const layout = isSm && !isLg ? 'table' : 'card';
+  const layout = useScreenSize() === 'tablet' ? 'table' : 'card';
   const headerRef = useRef<HTMLDivElement>(null);
   const headerHeight = useElementHeight(headerRef, layout === 'table');
 

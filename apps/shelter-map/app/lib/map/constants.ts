@@ -16,14 +16,20 @@ export const SHELTER_POPUP_OPTIONS: PopupOptions = {
  */
 export type ShelterLayerStyle = 'default' | 'match';
 
+// With several types selected no single type color fits, so matches use a neutral dark ink.
+export const SHELTER_MULTI_TYPE_MATCH_COLOR = '#1e293b';
+
 export const SHELTER_CIRCLE_STYLES = {
   default: { radius: 6, color: '#1e40af', fillColor: '#3b82f6', fillOpacity: 0.85, weight: 1.5 },
   // fillColor is replaced by the match color (see getShelterMatchColor).
-  match: { radius: 7, color: '#ffffff', fillColor: '#1e293b', fillOpacity: 0.95, weight: 1.5 },
+  match: {
+    radius: 7,
+    color: '#ffffff',
+    fillColor: SHELTER_MULTI_TYPE_MATCH_COLOR,
+    fillOpacity: 0.95,
+    weight: 1.5,
+  },
 } as const satisfies Record<ShelterLayerStyle, CircleMarkerOptions>;
-
-// With several types selected no single type color fits, so matches use a neutral dark ink.
-export const SHELTER_MULTI_TYPE_MATCH_COLOR = '#1e293b';
 
 // Circles shrink when zoomed out so thousands of them do not cover the map.
 export function getShelterCircleRadiusScale(zoom: number): number {

@@ -23,8 +23,9 @@ See [specification.md](./specification.md) for features, screens, and data speci
 │          ├─ useCurrentLocation ──► Geolocation + marker        │
 │          │                                                   │
 │          ├─ displayedShelters ──► MapTable (virtualized list)  │
-│          ├─ visibleShelters ──► Leaflet layers / MapTable      │
-│          └─ selectedShelterId ◄──► table rows / popups         │
+│          └─ useShelterLayers ──► Leaflet layers                │
+│                 ├─ visibleShelters ──► MapTable               │
+│                 └─ selectedShelterId ◄──► table rows / popups  │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -141,12 +142,15 @@ On `moveend` / `zoomlevelschange`, the app:
 
 | Module | Responsibility |
 | --- | --- |
-| `useShelterMap` | Integrate data, filters, viewport synchronization, selection, and the current location |
+| `useShelterMap` | Combine the map, data, filters, shelter layers, and the current location |
+| `useShelterLayers` | Synchronize shelter layers with the viewport, and the selection with their popups |
 | `useShelterData` | Manage the GeoJSON loading lifecycle |
 | `useLeafletMap` | Initialize Leaflet, switch tiles, and handle resizing |
 | `useCurrentLocation` | Read the Geolocation API, draw the current location, and report errors |
 | `useDebouncedValue` | Delay keyword updates |
-| `useMediaQuery` | Switch layouts at the `sm` and `lg` breakpoints |
+| `useMediaQuery` | Match a media query; `useScreenSize` turns the `sm` and `lg` breakpoints into `phone`, `tablet`, or `wide` |
+| `useElementHeight` | Track the sticky table header's height |
+| `useStoredBoolean` | Keep a boolean in localStorage (whether the map help is open) |
 | `useMapControlContainer` | Add an empty Leaflet control for React to portal into (the current location button) |
 
 ### Data / Types
@@ -169,16 +173,17 @@ On `moveend` / `zoomlevelschange`, the app:
 | `viewport-filter` | Filter by bounds |
 | `shelter-renderer` | Layer registry and incremental synchronization |
 | `shelter-popup` | Popup HTML (including escaping) and the directions link |
+| `shelter-popup-events` | Report which shelter's popup opens and closes |
 | `fly-options` | Map flight options: a fixed short duration, or no animation for reduced motion |
 
 ### UI Components
 
 | Area | Main components |
 | --- | --- |
-| filter | `ShelterFilterBar` |
+| filter | `ShelterFilterBar`, `ShelterTypeChip` |
 | layout | `AppShell`, `AppHeader`, `ViewTabs` |
 | map | `MapTileLayerControl`, `MapHelpHint`, `CurrentLocationButton`, `ListPanelToggle`, `MapAlert`, loading overlay |
-| table | `MapTable`, header, rows |
+| table | `MapTable`, header, rows, row cells (table or card layout) |
 
 `routes/home.tsx` owns the map container ref, the filter state, the mobile view tab, and whether the list beside the map is collapsed, calls `useShelterMap`, and passes its state to the map and table as props.
 

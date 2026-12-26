@@ -11,7 +11,7 @@ import { ShelterDataLoadingOverlay } from '~/components/map/shelter-data-loading
 import { MapTable } from '~/components/table/map-table';
 import { useDebouncedValue } from '~/hooks/use-debounced-value';
 import { useMapControlContainer } from '~/hooks/use-map-control-container';
-import { LG_MEDIA_QUERY, SM_MEDIA_QUERY, useMediaQuery } from '~/hooks/use-media-query';
+import { useScreenSize } from '~/hooks/use-media-query';
 import { useShelterMap } from '~/hooks/use-shelter-map';
 import { cn } from '~/lib/cn';
 import type { Shelter } from '~/types/shelter';
@@ -53,10 +53,13 @@ export default function Home() {
   const [mobileView, setMobileView] = useState<MobileView>('map');
   const [listCollapsed, setListCollapsed] = useState(false);
   const listPanelId = useId();
-  const isSm = useMediaQuery(SM_MEDIA_QUERY, true);
-  const isLg = useMediaQuery(LG_MEDIA_QUERY);
+  const screenSize = useScreenSize();
   // Phones show one tab at a time, tablets stack both, and wide screens can collapse the list.
-  const listVisible = isLg ? !listCollapsed : isSm || mobileView === 'list';
+  const listVisible = {
+    phone: mobileView === 'list',
+    tablet: true,
+    wide: !listCollapsed,
+  }[screenSize];
 
   const selectShelter = (shelter: Shelter) => {
     // On phones the map may be hidden behind the list tab; show it before flying to the shelter.

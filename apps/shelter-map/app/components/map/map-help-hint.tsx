@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { FaQuestion, FaXmark } from 'react-icons/fa6';
 import { SM_MEDIA_QUERY, useMediaQuery } from '~/hooks/use-media-query';
+import { useStoredBoolean } from '~/hooks/use-stored-boolean';
 
 const OPEN_STORAGE_KEY = 'shelter-map:map-help-open';
 
@@ -12,21 +13,21 @@ function getModifierKeyLabel(): string {
   return /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl';
 }
 
-function readStoredOpen(): boolean | null {
-  try {
-    const value = window.localStorage.getItem(OPEN_STORAGE_KEY);
-    return value === null ? null : value === 'true';
-  } catch {
-    return null;
-  }
-}
-
-function storeOpen(open: boolean): void {
-  try {
-    window.localStorage.setItem(OPEN_STORAGE_KEY, String(open));
-  } catch {
-    // Storage can be unavailable (private mode, blocked site data); the default applies next time.
-  }
+function HelpItem({
+  effect,
+  className,
+  children,
+}: {
+  effect: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className={className}>
+      <span className="font-medium text-slate-800">{children}</span>
+      <span className="text-slate-600"> … {effect}</span>
+    </li>
+  );
 }
 
 export function MapHelpHint() {
@@ -34,17 +35,8 @@ export function MapHelpHint() {
   const panelId = useId();
   const isDesktop = useMediaQuery(SM_MEDIA_QUERY);
   // Until the user toggles it, the help is open on desktops and closed on phones.
-  const [storedOpen, setStoredOpen] = useState<boolean | null>(null);
+  const [storedOpen, setOpen] = useStoredBoolean(OPEN_STORAGE_KEY);
   const open = storedOpen ?? isDesktop;
-
-  useEffect(() => {
-    setStoredOpen(readStoredOpen());
-  }, []);
-
-  const setOpen = (nextOpen: boolean) => {
-    setStoredOpen(nextOpen);
-    storeOpen(nextOpen);
-  };
 
   if (!open) {
     return (
@@ -91,21 +83,14 @@ export function MapHelpHint() {
           </span>
           <span className="text-slate-600">… ズーム</span>
         </li>
-        <li className="sm:hidden">
-          <span className="font-medium text-slate-800">ピンチ</span>
-          <span className="text-slate-600"> … ズーム</span>
-        </li>
-        <li>
-          <span className="font-medium text-slate-800">ドラッグ</span>
-          <span className="text-slate-600"> … 地図を移動</span>
-        </li>
-        <li>
-          <span className="font-medium text-slate-800">
-            <span className="sm:hidden">タップ</span>
-            <span className="hidden sm:inline">クリック</span>
-          </span>
-          <span className="text-slate-600"> … 避難所の詳細を表示</span>
-        </li>
+        <HelpItem className="sm:hidden" effect="ズーム">
+          ピンチ
+        </HelpItem>
+        <HelpItem effect="地図を移動">ドラッグ</HelpItem>
+        <HelpItem effect="避難所の詳細を表示">
+          <span className="sm:hidden">タップ</span>
+          <span className="hidden sm:inline">クリック</span>
+        </HelpItem>
       </ul>
     </section>
   );

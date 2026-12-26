@@ -13,12 +13,6 @@ export type ShelterTypeKey = (typeof shelterTypeKeys)[number];
 
 export type ShelterType = Record<ShelterTypeKey, boolean>;
 
-const shelterTypeKeySet: ReadonlySet<string> = new Set(shelterTypeKeys);
-
-export function isShelterTypeKey(value: string): value is ShelterTypeKey {
-  return shelterTypeKeySet.has(value);
-}
-
 // These labels are also the disaster type property names in the source GeoJSON.
 export const ShelterTypeJapanese = {
   flood: '洪水',
@@ -30,6 +24,8 @@ export const ShelterTypeJapanese = {
   flood_within_levee: '内水氾濫',
   volcanic_activity: '火山現象',
 } as const satisfies Record<ShelterTypeKey, string>;
+
+export type ShelterTypeLabel = (typeof ShelterTypeJapanese)[ShelterTypeKey];
 
 const shelterTypeTableLabelOverrides: Partial<Record<ShelterTypeKey, string>> = {
   landslide: '崖崩れ',
