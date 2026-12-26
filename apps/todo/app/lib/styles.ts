@@ -19,3 +19,7 @@ export const dangerButtonClass = `${buttonBaseClass} border border-red-300 text-
 
 /** The button in a confirmation dialog that confirms an irreversible action */
 export const dangerPrimaryButtonClass = `${buttonBaseClass} bg-red-600 text-white hover:bg-red-700`;
+
+/** Icon-only action buttons. The pointer cursor makes them look clickable */
+export const iconButtonClass =
+  'cursor-pointer rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100';

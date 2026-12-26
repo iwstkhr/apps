@@ -6,6 +6,7 @@ import {
   flattenFolderTree,
   formatFolderPath,
   getSubtreeIds,
+  isBuiltInSelection,
   moveFolder,
   sanitizeFolders,
   sanitizeTodoFolders,
@@ -193,5 +194,12 @@ describe('filterByFolder / countOpenByFolder', () => {
     expect(counts.get('docs')).toBe(1);
     expect(counts.get('meeting')).toBe(0);
     expect(counts.get('home')).toBe(1);
+  });
+});
+
+describe('isBuiltInSelection', () => {
+  it('tells the fixed views from folder ids', () => {
+    expect(['all', 'unfiled', 'trash'].every(isBuiltInSelection)).toBe(true);
+    expect(isBuiltInSelection(work.id)).toBe(false);
   });
 });

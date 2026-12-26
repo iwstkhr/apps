@@ -175,6 +175,17 @@ export function setTodoStatus(todo: Todo, status: TodoStatus, now: Date = new Da
   };
 }
 
+/** Change some fields. Returns the same object if every value is already the same. */
+export function patchTodo(
+  todo: Todo,
+  patch: Partial<Omit<Todo, 'id' | 'updatedAt'>>,
+  now: Date = new Date(),
+): Todo {
+  const keys = Object.keys(patch) as (keyof typeof patch)[];
+  if (keys.every((key) => todo[key] === patch[key])) return todo;
+  return { ...todo, ...patch, updatedAt: now.toISOString() };
+}
+
 /** Move to a folder. Returns the same object if the folder is the same. */
 export function moveTodoToFolder(
   todo: Todo,

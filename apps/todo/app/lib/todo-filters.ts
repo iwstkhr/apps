@@ -1,5 +1,12 @@
 import { compareCustomOrder } from '~/lib/todo-order';
-import { PRIORITIES, STATUS_LABELS, STATUSES, type Todo, type TodoStatus } from '~/types/todo';
+import {
+  PRIORITIES,
+  type Priority,
+  STATUS_LABELS,
+  STATUSES,
+  type Todo,
+  type TodoStatus,
+} from '~/types/todo';
 
 export type StatusFilter = 'all' | TodoStatus;
 export const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
@@ -98,6 +105,15 @@ export function countByStatus(todos: readonly Todo[]): Record<StatusFilter, numb
   };
   for (const todo of todos) {
     counts[todo.status]++;
+  }
+  return counts;
+}
+
+/** Number of incomplete todos per priority. */
+export function countOpenByPriority(todos: readonly Todo[]): Record<Priority, number> {
+  const counts: Record<Priority, number> = { high: 0, medium: 0, low: 0 };
+  for (const todo of todos) {
+    if (todo.status !== 'done') counts[todo.priority]++;
   }
   return counts;
 }

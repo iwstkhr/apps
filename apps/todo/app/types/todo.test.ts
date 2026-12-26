@@ -10,6 +10,7 @@ import {
   nextDueDate,
   normalizeTags,
   parseTagText,
+  patchTodo,
   type Repeat,
   type RepeatFrequency,
   restoreTodoFromTrash,
@@ -166,6 +167,23 @@ describe('dates', () => {
     expect(getDueStatus(createTodoFixture({ dueDate: '2026-10-09', status: 'done' }), today)).toBe(
       'none',
     );
+  });
+});
+
+describe('patchTodo', () => {
+  it('changes only the given fields and the update time', () => {
+    const todo = createTodoFixture({ memo: 'メモ', dueDate: '2026-10-09' });
+    expect(patchTodo(todo, { priority: 'high', dueDate: null }, NOW)).toEqual({
+      ...todo,
+      priority: 'high',
+      dueDate: null,
+      updatedAt: NOW.toISOString(),
+    });
+  });
+
+  it('returns the same object when nothing changes', () => {
+    const todo = createTodoFixture({ priority: 'high', dueDate: null });
+    expect(patchTodo(todo, { priority: 'high', dueDate: null }, NOW)).toBe(todo);
   });
 });
 

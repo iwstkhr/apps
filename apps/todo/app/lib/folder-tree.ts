@@ -8,6 +8,11 @@ import type { Todo } from '~/types/todo';
  */
 export type FolderSelection = 'all' | 'unfiled' | 'trash' | string;
 
+/** Whether the selection is one of the fixed views rather than a folder id. */
+export function isBuiltInSelection(selection: FolderSelection): boolean {
+  return selection === 'all' || selection === 'unfiled' || selection === 'trash';
+}
+
 export interface FolderTreeEntry {
   folder: Folder;
   depth: number;

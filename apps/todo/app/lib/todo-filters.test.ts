@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyFilters, collectTags, countByStatus, DEFAULT_FILTERS } from '~/lib/todo-filters';
+import {
+  applyFilters,
+  collectTags,
+  countByStatus,
+  countOpenByPriority,
+  DEFAULT_FILTERS,
+} from '~/lib/todo-filters';
 import { createTodoFixture } from '~/test/fixtures';
 
 const a = createTodoFixture({
@@ -110,5 +116,13 @@ describe('statuses', () => {
 describe('collectTags', () => {
   it('returns unique tags', () => {
     expect(collectTags(all).sort()).toEqual(['仕事', '家'].sort());
+  });
+});
+
+describe('countOpenByPriority', () => {
+  it('counts incomplete todos and leaves out completed ones', () => {
+    const doneHigh = createTodoFixture({ priority: 'high', status: 'done' });
+    expect(countOpenByPriority([a, b, c, doneHigh])).toEqual({ high: 1, medium: 1, low: 1 });
+    expect(countOpenByPriority([])).toEqual({ high: 0, medium: 0, low: 0 });
   });
 });

@@ -65,11 +65,15 @@ app/
   types/todo.ts                 Todo type, factories, validation, and date helpers
   types/folder.ts               Folder type, factories, and validation
   components/layout/            Header and its ⋯ menu (language, theme dialog, export, import), the shared modal, the confirmation dialog, responsive sidebar panel, and folder list resizer
+  components/layout/notice-bar.tsx   Notification above the list, with undo (also Ctrl+Z / ⌘Z) and close
   components/folder/            Folder list, create/edit dialog, and folder selector
   components/todo/status-tabs.tsx    Status segmented control above the list, with icons and counts for the selected folder
   components/todo/status-icon.tsx    Icon shape and color for each status
   components/todo/trash-list.tsx     Trash view with restore, delete forever, and empty actions
   components/todo/tag-input.tsx      Tag field with chips and a suggestion list (combobox)
+  components/todo/view-heading.tsx   Heading with the icon and name of the current view, and the folder edit button
+  components/todo/due-date-chip.tsx  Due date chip of an item, with a date input laid over it
+  components/todo/inline-edit.tsx    In-place title and memo editors of an item
   components/todo/              Add/edit form, toolbar, list, and item
   components/data/              Import confirmation dialog
 public/                         favicon, PWA manifest, and PNG icons
@@ -96,12 +100,12 @@ e2e/                            Playwright tests against wrangler dev
 
 | Module | Responsibility |
 | --- | --- |
-| `types/todo.ts` | `createTodo`, `updateTodo`, `setTodoStatus`, tag parsing, `toTodo` (validation and defaults for untrusted data), `getDueStatus` |
+| `types/todo.ts` | `createTodo`, `updateTodo`, `setTodoStatus`, `patchTodo` (changes some fields, returning the same object when nothing changes), tag parsing, `toTodo` (validation and defaults for untrusted data), `getDueStatus` |
 | `types/folder.ts` | `createFolder`, `updateFolder`, `toFolder` (validation for untrusted data) |
-| `lib/folder-tree.ts` | `compareFolders` (sibling order), `flattenFolderTree` (tree order with collapsing), `moveFolder` (drag and drop), `getSubtreeIds`, `formatFolderPath`, `wouldCreateCycle`, `sanitizeFolders` / `sanitizeTodoFolders` (repair missing parents, cycles, and dangling folder ids), `filterByFolder`, `countOpenByFolder` |
+| `lib/folder-tree.ts` | `compareFolders` (sibling order), `flattenFolderTree` (tree order with collapsing), `moveFolder` (drag and drop), `getSubtreeIds`, `formatFolderPath`, `wouldCreateCycle`, `sanitizeFolders` / `sanitizeTodoFolders` (repair missing parents, cycles, and dangling folder ids), `isBuiltInSelection` (fixed views versus folder ids), `filterByFolder`, `countOpenByFolder` |
 | `lib/todo-db.ts` | A single cached connection; every write is one transaction over both stores, so multi-record and cross-store writes are atomic |
 | `lib/export-import.ts` | Export envelope (`app`, `version`, `exportedAt`, `folders`, `todos`), `parseImport` with Japanese error messages, `mergeData` by `updatedAt`, `sanitizeData` |
-| `lib/todo-filters.ts` | Status, tag, and keyword filters; per-status counts; due, priority, status, and creation sorts |
+| `lib/todo-filters.ts` | Status, tag, and keyword filters; per-status and per-priority counts; due, priority, status, and creation sorts |
 | `lib/todo-drag.ts` | `setDraggedTodo` (also sets the drag image), `isDraggingTodo` (checks only the type, because data cannot be read during `dragover`), `getDraggedTodo` |
 | `hooks/use-todos.ts` | CRUD API for todos and folders (including `moveTodo`, `changePriority`, and `removeTag`), optimistic updates, error handling, and tab sync. `todos` excludes trashed todos, `trash` holds them, and `allTodos` (both) is used for export. `removeTodo` and `removeCompleted` (limited to the ids of the current view) set `deletedAt` instead of deleting; `restoreTodos`, `deleteTodosForever` (only trashed todos), and `emptyTrash` manage the trash, and loading drops todos that have been in the trash for 30 days from the state and deletes them in the background (a failed delete does not block loading and is retried on the next load). `restoreTodos` returns how many todos it restored, so a stale undo does not report a restore |
 | `hooks/use-view-state.ts` | Restores and saves the sort mode, selected and collapsed folders, and the folder list width (clamped to 180–480 px); ignores broken values and storage errors |

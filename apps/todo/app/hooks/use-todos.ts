@@ -29,6 +29,7 @@ import {
   moveTodoToFolder,
   moveTodoToTrash,
   type Priority,
+  patchTodo,
   restoreTodoFromTrash,
   setTodoStatus,
   shouldPurge,
@@ -205,18 +206,29 @@ export function useTodos(): UseTodos {
     [setTodos],
   );
 
-  const replaceOne = useCallback(
-    async (id: string, change: (todo: Todo) => Todo) => {
-      const current = dataRef.current.todos.find((todo) => todo.id === id);
-      if (!current) return;
-      const updated = change(current);
-      if (updated === current) return;
-      await setTodos(
-        dataRef.current.todos.map((todo) => (todo.id === id ? updated : todo)),
-        () => putTodos([updated]),
-      );
+  /** Rewrite and save the given tasks together. Unchanged ones are not saved. */
+  const replaceMany = useCallback(
+    async (ids: readonly string[], change: (todo: Todo) => Todo) => {
+      const targets = new Set(ids);
+      const changed: Todo[] = [];
+      const next = dataRef.current.todos.map((todo) => {
+        if (!targets.has(todo.id)) return todo;
+        const updated = change(todo);
+        if (updated !== todo) changed.push(updated);
+        return updated;
+      });
+      if (changed.length === 0) return 0;
+      await setTodos(next, () => putTodos(changed));
+      return changed.length;
     },
     [setTodos],
+  );
+
+  const replaceOne = useCallback(
+    async (id: string, change: (todo: Todo) => Todo) => {
+      await replaceMany([id], change);
+    },
+    [replaceMany],
   );
 
   const editTodo = useCallback(
@@ -250,66 +262,49 @@ export function useTodos(): UseTodos {
 
   const undoRepeat = useCallback(
     async (previous: Todo, nextId: string) => {
-      const current = dataRef.current.todos.find((todo) => todo.id === previous.id);
-      const restored: Todo[] = current
-        ? [
-            {
-              ...current,
-              status: previous.status,
-              completedAt: previous.completedAt,
-              repeat: previous.repeat,
-              updatedAt: new Date().toISOString(),
-            },
-          ]
-        : [];
-      const hasNext = dataRef.current.todos.some((todo) => todo.id === nextId);
-      if (restored.length === 0 && !hasNext) return;
-      const restoredById = new Map(restored.map((todo) => [todo.id, todo]));
+      const { todos } = dataRef.current;
+      const current = todos.find((todo) => todo.id === previous.id);
+      const restored: Todo | null = current
+        ? {
+            ...current,
+            status: previous.status,
+            completedAt: previous.completedAt,
+            repeat: previous.repeat,
+            updatedAt: new Date().toISOString(),
+          }
+        : null;
+      const hasNext = todos.some((todo) => todo.id === nextId);
+      if (!restored && !hasNext) return;
       await setTodos(
-        dataRef.current.todos
+        todos
           .filter((todo) => todo.id !== nextId)
-          .map((todo) => restoredById.get(todo.id) ?? todo),
-        () => putAndDeleteTodos(restored, hasNext ? [nextId] : []),
+          .map((todo) => (restored?.id === todo.id ? restored : todo)),
+        () => putAndDeleteTodos(restored ? [restored] : [], hasNext ? [nextId] : []),
       );
     },
     [setTodos],
   );
 
   const changeTitle = useCallback(
-    (id: string, title: string) => {
+    async (id: string, title: string) => {
       const trimmed = title.trim();
-      return replaceOne(id, (todo) =>
-        !trimmed || todo.title === trimmed
-          ? todo
-          : { ...todo, title: trimmed, updatedAt: new Date().toISOString() },
-      );
+      if (trimmed) await replaceOne(id, (todo) => patchTodo(todo, { title: trimmed }));
     },
     [replaceOne],
   );
 
   const changeMemo = useCallback(
-    (id: string, memo: string) =>
-      replaceOne(id, (todo) =>
-        todo.memo === memo ? todo : { ...todo, memo, updatedAt: new Date().toISOString() },
-      ),
+    (id: string, memo: string) => replaceOne(id, (todo) => patchTodo(todo, { memo })),
     [replaceOne],
   );
 
   const changePriority = useCallback(
-    (id: string, priority: Priority) =>
-      replaceOne(id, (todo) =>
-        todo.priority === priority
-          ? todo
-          : { ...todo, priority, updatedAt: new Date().toISOString() },
-      ),
+    (id: string, priority: Priority) => replaceOne(id, (todo) => patchTodo(todo, { priority })),
     [replaceOne],
   );
 
   const changeDueDate = useCallback(
-    (id: string, dueDate: string | null) =>
-      replaceOne(id, (todo) =>
-        todo.dueDate === dueDate ? todo : { ...todo, dueDate, updatedAt: new Date().toISOString() },
-      ),
+    (id: string, dueDate: string | null) => replaceOne(id, (todo) => patchTodo(todo, { dueDate })),
     [replaceOne],
   );
 
@@ -317,11 +312,7 @@ export function useTodos(): UseTodos {
     (id: string, tag: string) =>
       replaceOne(id, (todo) =>
         todo.tags.includes(tag)
-          ? {
-              ...todo,
-              tags: todo.tags.filter((value) => value !== tag),
-              updatedAt: new Date().toISOString(),
-            }
+          ? patchTodo(todo, { tags: todo.tags.filter((value) => value !== tag) })
           : todo,
       ),
     [replaceOne],
@@ -333,29 +324,9 @@ export function useTodos(): UseTodos {
     [replaceOne],
   );
 
-  /** Rewrite and save the given tasks together. Unchanged ones are not saved. */
-  const replaceMany = useCallback(
-    async (ids: readonly string[], change: (todo: Todo) => Todo) => {
-      const targets = new Set(ids);
-      const changed: Todo[] = [];
-      const next = dataRef.current.todos.map((todo) => {
-        if (!targets.has(todo.id)) return todo;
-        const updated = change(todo);
-        if (updated !== todo) changed.push(updated);
-        return updated;
-      });
-      if (changed.length === 0) return 0;
-      await setTodos(next, () => putTodos(changed));
-      return changed.length;
-    },
-    [setTodos],
-  );
-
   const removeTodo = useCallback(
-    async (id: string) => {
-      await replaceMany([id], (todo) => moveTodoToTrash(todo));
-    },
-    [replaceMany],
+    (id: string) => replaceOne(id, (todo) => moveTodoToTrash(todo)),
+    [replaceOne],
   );
 
   const restoreTodos = useCallback(
