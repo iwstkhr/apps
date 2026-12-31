@@ -4,6 +4,7 @@ import { type EventFormValues, eventFormToInput } from '../lib/event-form';
 import { t, useLanguage } from '../lib/i18n';
 import type { EventInput, EventView } from '../lib/types';
 import { EventFormFields } from './event-form-fields';
+import { FormShell } from './form-shell';
 import { Alert, Button } from './ui';
 
 /**
@@ -37,14 +38,7 @@ export function EventEditForm({
   });
 
   return (
-    <form
-      className="space-y-5"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
+    <FormShell onSubmit={() => form.handleSubmit()}>
       <EventFormFields form={form} disabled={saving} />
 
       {saved && <Alert variant="success">{t('保存しました。')}</Alert>}
@@ -58,6 +52,6 @@ export function EventEditForm({
           </Button>
         )}
       </form.Subscribe>
-    </form>
+    </FormShell>
   );
 }

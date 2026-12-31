@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bestCandidateIds, summarize } from '../lib/tally';
+import { bestCandidateIds, statusOf, summarize } from '../lib/tally';
 import type { AnswerView, Candidate } from '../lib/types';
 import { AnswerGrid } from './answer-grid';
 
@@ -26,6 +26,14 @@ const answer = (
   updatedAt: '2026-09-20T00:00:00.000Z',
 });
 
+describe('statusOf', () => {
+  it('候補への出欠を返し、回答が無ければ undefined を返す', () => {
+    const response = answer('a1', '山田', 'YES', 'NO');
+    expect(statusOf(response, 'c2')).toBe('NO');
+    expect(statusOf(response, 'missing')).toBeUndefined();
+  });
+});
+
 describe('summarize', () => {
   it('候補ごとに ○△× を数える', () => {
     const result = summarize(candidates, [
@@ -33,8 +41,8 @@ describe('summarize', () => {
       answer('a2', '佐藤', 'MAYBE', 'NO'),
     ]);
 
-    expect(result[0]).toEqual({ candidateId: 'c1', yes: 1, maybe: 1, no: 0, score: 1.5 });
-    expect(result[1]).toEqual({ candidateId: 'c2', yes: 0, maybe: 0, no: 2, score: 0 });
+    expect(result[0]).toEqual({ candidate: candidates[0], yes: 1, maybe: 1, no: 0, score: 1.5 });
+    expect(result[1]).toEqual({ candidate: candidates[1], yes: 0, maybe: 0, no: 2, score: 0 });
   });
 
   it('回答が無い候補は0件として扱う', () => {

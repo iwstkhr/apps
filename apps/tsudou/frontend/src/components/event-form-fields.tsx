@@ -84,7 +84,6 @@ export function EventFormFields({
               onChange={field.handleChange}
               onBlur={field.handleBlur}
               showRowErrors={field.state.meta.isTouched}
-              max={LIMITS.candidatesMax}
               rejectPast={rejectPastCandidates}
               disabled={disabled}
             />

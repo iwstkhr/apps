@@ -1,3 +1,4 @@
+import { API_PREFIX, EDIT_TOKEN_HEADER, MANAGE_TOKEN_HEADER } from '@tsudou/shared/api';
 import express, {
   type ErrorRequestHandler,
   type Express,
@@ -9,9 +10,6 @@ import { AppError, notFoundError, STATUS_BY_CODE, validationError } from './erro
 import * as ops from './operations';
 import type { Repository } from './repository';
 import { AnswerBodySchema, CreateEventBodySchema, UpdateEventBodySchema } from './schemas';
-
-export const MANAGE_TOKEN = 'x-manage-token'; // leak-guard:ignore header name
-export const EDIT_TOKEN = 'x-edit-token'; // leak-guard:ignore header name
 
 export type AppOptions = {
   /**
@@ -37,9 +35,6 @@ function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
 
 /** The token from a header. An empty string is treated the same as "absent". */
 const token = (req: Request, name: string) => req.get(name) || undefined;
-
-/** All API routes live under this path. The UI is served by the same Worker, so it is kept apart from the SPA paths. */
-export const API_PREFIX = '/api';
 
 /**
  * The Express app for the public API. The actual work is delegated to operations.ts
@@ -72,16 +67,14 @@ export function createApp(repo: Repository, options: AppOptions = {}): Express {
   });
 
   api.get('/events/:eventId', async (req, res) => {
-    const view = await ops.getEvent(repo, { eventId: req.params.eventId });
-    if (!view) throw notFoundError('イベントが見つかりません');
-    res.json(view);
+    res.json(await ops.getEvent(repo, { eventId: req.params.eventId }));
   });
 
   api.patch('/events/:eventId', async (req, res) => {
     const view = await ops.updateEvent(repo, {
       ...parseBody(UpdateEventBodySchema, req.body),
       eventId: req.params.eventId,
-      manageToken: token(req, MANAGE_TOKEN) ?? '',
+      manageToken: token(req, MANAGE_TOKEN_HEADER) ?? '',
     });
     res.json(view);
   });
@@ -89,7 +82,7 @@ export function createApp(repo: Repository, options: AppOptions = {}): Express {
   api.delete('/events/:eventId', async (req, res) => {
     await ops.deleteEvent(repo, {
       eventId: req.params.eventId,
-      manageToken: token(req, MANAGE_TOKEN) ?? '',
+      manageToken: token(req, MANAGE_TOKEN_HEADER) ?? '',
     });
     res.status(204).end();
   });
@@ -106,7 +99,7 @@ export function createApp(repo: Repository, options: AppOptions = {}): Express {
     const view = await ops.updateAnswer(repo, {
       ...parseBody(AnswerBodySchema, req.body),
       answerId: req.params.answerId,
-      editToken: token(req, EDIT_TOKEN) ?? '',
+      editToken: token(req, EDIT_TOKEN_HEADER) ?? '',
     });
     res.json(view);
   });
@@ -115,8 +108,8 @@ export function createApp(repo: Repository, options: AppOptions = {}): Express {
   api.delete('/answers/:answerId', async (req, res) => {
     await ops.deleteAnswer(repo, {
       answerId: req.params.answerId,
-      editToken: token(req, EDIT_TOKEN),
-      manageToken: token(req, MANAGE_TOKEN),
+      editToken: token(req, EDIT_TOKEN_HEADER),
+      manageToken: token(req, MANAGE_TOKEN_HEADER),
     });
     res.status(204).end();
   });

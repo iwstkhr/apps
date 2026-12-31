@@ -1,24 +1,16 @@
-/** Error codes in the `{ error: { code, message } }` returned by the API. */
-const SERVER_CODES = [
-  'VALIDATION',
-  'NOT_FOUND',
-  'FORBIDDEN',
-  'CLOSED',
-  'DUPLICATE_NAME',
-  'RATE_LIMITED',
-  'INTERNAL',
-] as const;
+import { APP_ERROR_CODES, type AppErrorCode } from '@tsudou/shared/api';
 
-export type AppErrorCode = (typeof SERVER_CODES)[number] | 'NETWORK';
+/** The API's error codes plus NETWORK, for requests that never got a response. */
+export type ApiErrorCode = AppErrorCode | 'NETWORK';
 
-const KNOWN_CODES: ReadonlySet<string> = new Set(SERVER_CODES);
+const KNOWN_CODES: ReadonlySet<string> = new Set(APP_ERROR_CODES);
 
 const FALLBACK_MESSAGE = '通信に失敗しました。時間をおいて再度お試しください';
 
 export class ApiError extends Error {
-  readonly code: AppErrorCode;
+  readonly code: ApiErrorCode;
 
-  constructor(code: AppErrorCode, message: string) {
+  constructor(code: ApiErrorCode, message: string) {
     super(message);
     this.name = 'ApiError';
     this.code = code;

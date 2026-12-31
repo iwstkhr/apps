@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
+    "./api": "./src/api.ts",
     "./limits": "./src/limits.ts",
     "./messages": "./src/messages.ts",
     "./types": "./src/types.ts"

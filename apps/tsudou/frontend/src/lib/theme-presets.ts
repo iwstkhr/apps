@@ -23,6 +23,10 @@ export function isThemePalette(value: unknown): value is ThemePalette {
   return THEME_PRESETS.some((preset) => preset.id === value);
 }
 
+export function findThemePreset(palette: ThemePalette) {
+  return THEME_PRESETS.find((preset) => preset.id === palette) ?? THEME_PRESETS[0];
+}
+
 export function readThemePalette(): ThemePalette {
   const saved = readStored(PALETTE_KEY);
   return isThemePalette(saved) ? saved : 'default';

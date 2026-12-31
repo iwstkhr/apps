@@ -196,9 +196,10 @@ backend/                         @tsudou/backend
    └─ errors.ts                  AppError (code + description) and error-to-status mapping
 
 shared/                          @tsudou/shared (bundled into both frontend and backend)
-├─ package.json                  Exposes limits / messages / types through exports
+├─ package.json                  Exposes api / limits / messages / types through exports
 ├─ tsconfig.json                 No DOM or Node types (platform-specific APIs cause type errors)
 └─ src/
+   ├─ api.ts                     API path prefix, token headers, and error codes
    ├─ limits.ts                  Input limits and retention period
    ├─ messages.ts                Validation messages
    └─ types.ts                   Domain types
@@ -217,7 +218,7 @@ frontend/                        @tsudou/frontend
    ├─ assets/guide/              Guide screenshots (ja/ and en/) and their sizes (sizes.json)
    ├─ components/                answer-form, answer-grid, candidate-editor, choices-editor,
    │                             event-edit-form, event-form-fields, event-unavailable,
-   │                             event-url-boxes, my-answer-card, share-link-box,
+   │                             event-url-boxes, form-shell, my-answer-card, share-link-box,
    │                             text-field, guide/, ui/
    └─ lib/                       api, query-client, errors, format, form-validators,
                                  keyring, storage, service-worker, theme, urls, use-event,

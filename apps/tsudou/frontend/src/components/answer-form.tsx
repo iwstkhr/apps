@@ -5,6 +5,7 @@ import { validateMessageValue, validateNameValue } from '../lib/form-validators'
 import { t, useLanguage } from '../lib/i18n';
 import type { Candidate } from '../lib/types';
 import { ChoicesEditor } from './choices-editor';
+import { FormShell } from './form-shell';
 import { TextareaField, TextField } from './text-field';
 import { Button } from './ui';
 
@@ -33,14 +34,7 @@ export function AnswerForm({
   });
 
   return (
-    <form
-      className="space-y-5"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
+    <FormShell onSubmit={() => form.handleSubmit()}>
       <form.Field name="name" validators={{ onChange: ({ value }) => validateNameValue(value) }}>
         {(field) => (
           <TextField
@@ -92,6 +86,6 @@ export function AnswerForm({
           </Button>
         )}
       </form.Subscribe>
-    </form>
+    </FormShell>
   );
 }

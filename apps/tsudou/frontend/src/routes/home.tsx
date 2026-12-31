@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { RETENTION_MONTHS } from '@tsudou/shared/limits';
 import { Link, useNavigate } from 'react-router';
 import { EventFormFields } from '../components/event-form-fields';
+import { FormShell } from '../components/form-shell';
 import { Alert, Button, Card } from '../components/ui';
 import { createEvent } from '../lib/api';
 import { defaultCandidate } from '../lib/candidate-draft';
@@ -56,14 +57,7 @@ export function Home() {
           {t('をご覧ください。')}
         </p>
 
-        <form
-          className="mt-5 space-y-5"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
+        <FormShell className="mt-5" onSubmit={() => form.handleSubmit()}>
           <form.Subscribe
             selector={(state) => ({ isSubmitting: state.isSubmitting, canSubmit: state.canSubmit })}
           >
@@ -80,7 +74,7 @@ export function Home() {
               </>
             )}
           </form.Subscribe>
-        </form>
+        </FormShell>
       </Card>
     </div>
   );

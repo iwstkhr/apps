@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readStored, writeStored } from './storage';
-import { PALETTE_KEY, readThemePalette, THEME_PRESETS, type ThemePalette } from './theme-presets';
+import { findThemePreset, PALETTE_KEY, readThemePalette, type ThemePalette } from './theme-presets';
 
 /**
  * Switch between light and dark. The choice is remembered in localStorage,
@@ -32,11 +32,12 @@ export function resolveTheme(preference: ThemePreference, prefersDark: boolean):
 }
 
 function applyTheme(theme: ResolvedTheme, palette: ThemePalette): void {
-  const preset = THEME_PRESETS.find((entry) => entry.id === palette) ?? THEME_PRESETS[0];
   document.documentElement.dataset.palette = palette;
   document.documentElement.dataset.theme = theme;
   // Color of the browser UI (address bar and the title bar after installation). Matches the header background
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', preset[theme]);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', findThemePreset(palette)[theme]);
 }
 
 export function useTheme() {

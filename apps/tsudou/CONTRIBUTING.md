@@ -66,10 +66,11 @@ Write code comments in English. Preserve actual Japanese UI labels when quoting 
   Both server validation (`validate.ts`) and frontend validation (`frontend/src/lib/form-validators.ts`) reference this file.
 - **Client validation improves the user experience; it is not an authorization or validation boundary.**
   Whenever you add an input field, also validate it on the server (`validate.ts`).
-- Do not add `.authorization()` to the `Event` / `Answer` models.
-  The schema-level default (`allow.resource(eventApi)`) applies; individual model authorization would allow clients to perform CRUD directly.
+- Check tokens in `backend/src/operations.ts` before changing an event or a response (`loadEventAsHost` / `verifyToken`).
+  Clients reach D1 only through the API, so these checks are the only authorization.
+- Define what the API and its client must agree on (path prefix, token headers, error codes) only in `shared/src/api.ts`.
 - When changing API routes or input/output, update `backend/src/schemas.ts` and `backend/src/openapi.ts`, regenerate `docs/openapi.yaml` with `pnpm run openapi`, and include it in the commit. Otherwise, `pnpm test` fails.
-- Use `a.customType` (`EventView` / `AnswerView`) for public API responses instead of returning models directly, to avoid exposing token hashes.
+- Return `EventView` / `AnswerView` from the API (`toEventView` / `toAnswerView` in `operations.ts`) instead of stored records, to avoid exposing token hashes.
 - Name source files in kebab-case (`answer-form.tsx`, `use-async-action.ts`), including components and hooks.
   Biome's `useFilenamingConvention` rule enforces this in `pnpm run lint`.
 

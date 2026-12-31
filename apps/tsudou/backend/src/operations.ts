@@ -51,15 +51,9 @@ function toEventView(event: EventRecord, answers: AnswerRecord[]): EventView {
  * Expired events are deleted by a once-a-day Cron Trigger, so records past their expiry
  * can still be read. The app treats them as nonexistent.
  */
-async function findLiveEvent(repo: Repository, eventId: string): Promise<EventRecord | null> {
-  const event = await repo.getEvent(eventId);
-  if (!event || isExpired(event.expiresAt)) return null;
-  return event;
-}
-
 async function loadEvent(repo: Repository, eventId: string): Promise<EventRecord> {
-  const event = await findLiveEvent(repo, eventId);
-  if (!event) {
+  const event = await repo.getEvent(eventId);
+  if (!event || isExpired(event.expiresAt)) {
     throw notFoundError('イベントが見つかりません');
   }
   return event;
@@ -131,13 +125,8 @@ export async function createEvent(repo: Repository, args: CreateEventArgs) {
   return { eventId: event.id, manageToken };
 }
 
-export async function getEvent(
-  repo: Repository,
-  args: { eventId: string },
-): Promise<EventView | null> {
-  const event = await findLiveEvent(repo, args.eventId);
-  if (!event) return null;
-
+export async function getEvent(repo: Repository, args: { eventId: string }): Promise<EventView> {
+  const event = await loadEvent(repo, args.eventId);
   const answers = await repo.listAnswersByEvent(event.id);
   return toEventView(event, answers);
 }
@@ -213,7 +202,7 @@ export async function submitAnswer(repo: Repository, args: SubmitAnswerArgs) {
     editTokenHash: hashToken(editToken),
   });
 
-  // This is the only time the edit key is returned in plain text. The client keeps it in localStorage.
+  // This is the only time the edit key is returned in plain text. The client keeps it only in memory.
   return { answer: toAnswerView(answer), editToken };
 }
 

@@ -1,19 +1,16 @@
+import { API_PREFIX, EDIT_TOKEN_HEADER, MANAGE_TOKEN_HEADER } from '@tsudou/shared/api';
 import { ApiError, parseApiError } from './errors';
 import type { AnswerInput, AnswerView, EventInput, EventView } from './types';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/**
- * The API lives under `/api` in the same Worker as the UI (backend/wrangler.jsonc). It is the same origin, so CORS is unnecessary.
- * In local development, Vite's dev server forwards `/api` to wrangler dev (vite.config.ts).
- */
-const API_BASE = '/api';
-
-/** Tokens are sent in a dedicated header, not in the path or query (so they stay out of access logs). */
 type Tokens = { manageToken?: string | undefined; editToken?: string | undefined };
 
 /**
  * Call the API, returning the JSON on success (undefined for 204) and throwing ApiError on failure.
+ *
+ * The API is served by the same Worker as the UI (backend/wrangler.jsonc). It is the same origin, so CORS is unnecessary.
+ * In local development, Vite's dev server forwards `/api` to wrangler dev (vite.config.ts).
  *
  * The API server (backend/src/app.ts) guarantees the response shape,
  * so casting to the app's types is confined to this one place. Each function's return type annotation guards the types.
@@ -25,12 +22,12 @@ async function request<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['content-type'] = 'application/json';
-  if (options.tokens?.manageToken) headers['x-manage-token'] = options.tokens.manageToken;
-  if (options.tokens?.editToken) headers['x-edit-token'] = options.tokens.editToken;
+  if (options.tokens?.manageToken) headers[MANAGE_TOKEN_HEADER] = options.tokens.manageToken;
+  if (options.tokens?.editToken) headers[EDIT_TOKEN_HEADER] = options.tokens.editToken;
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(`${API_PREFIX}${path}`, {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

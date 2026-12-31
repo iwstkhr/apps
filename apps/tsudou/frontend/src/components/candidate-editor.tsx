@@ -1,3 +1,4 @@
+import { LIMITS } from '@tsudou/shared/limits';
 import { useId } from 'react';
 import { type CandidateDraft, defaultCandidate, nextCandidateAfter } from '../lib/candidate-draft';
 import { cx } from '../lib/cx';
@@ -18,7 +19,6 @@ export function CandidateEditor({
   onChange,
   onBlur,
   showRowErrors = false,
-  max = 30,
   rejectPast = false,
   disabled = false,
 }: {
@@ -27,13 +27,13 @@ export function CandidateEditor({
   onBlur?: () => void;
   /** Whether to show per-row errors (set to true once the field is touched). */
   showRowErrors?: boolean;
-  max?: number;
   /** Reject past date-times (when creating an event). Also sets min so the picker cannot choose them. */
   rejectPast?: boolean;
   disabled?: boolean;
 }) {
   useLanguage();
   const baseId = useId();
+  const isFull = value.length >= LIMITS.candidatesMax;
   const min = rejectPast ? toDateTimeLocal(new Date().toISOString()) : undefined;
 
   const update = (index: number, next: Partial<CandidateDraft>) => {
@@ -108,15 +108,15 @@ export function CandidateEditor({
         type="button"
         variant="secondary"
         size="sm"
-        disabled={disabled || value.length >= max}
+        disabled={disabled || isFull}
         onClick={add}
       >
         {t('＋ 候補を追加')}
       </Button>
-      {value.length >= max && (
+      {isFull && (
         <p className="text-xs text-slate-500">
           {t('候補は')}
-          {max}
+          {LIMITS.candidatesMax}
           {t('件までです。')}
         </p>
       )}

@@ -4,11 +4,16 @@ import {
   OpenApiGeneratorV31,
   type ResponseConfig,
 } from '@asteasolutions/zod-to-openapi';
+import {
+  API_PREFIX,
+  type AppErrorCode,
+  EDIT_TOKEN_HEADER,
+  MANAGE_TOKEN_HEADER,
+} from '@tsudou/shared/api';
 import { stringify } from 'yaml';
 import * as z from 'zod';
 import pkg from '../package.json';
-import { API_PREFIX, EDIT_TOKEN, MANAGE_TOKEN } from './app';
-import { type AppErrorCode, STATUS_BY_CODE } from './errors';
+import { STATUS_BY_CODE } from './errors';
 import {
   AnswerBodySchema,
   AnswerViewSchema,
@@ -30,12 +35,12 @@ export function generateOpenApiDocument() {
   const eventParams = z.object({ eventId: z.string() });
   const answerParams = z.object({ answerId: z.string() });
   const manageTokenHeader = z.object({
-    [MANAGE_TOKEN]: z
+    [MANAGE_TOKEN_HEADER]: z
       .string()
       .meta({ description: 'Management token returned when the event was created' }),
   });
   const editTokenHeader = z.object({
-    [EDIT_TOKEN]: z
+    [EDIT_TOKEN_HEADER]: z
       .string()
       .meta({ description: 'Response edit key returned when the response was created' }),
   });

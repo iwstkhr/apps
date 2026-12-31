@@ -97,9 +97,10 @@ backend/                        Backend (@tsudou/backend)
    └─ errors.ts                 AppError (code + description) and error-to-status mapping
 
 shared/                         Shared code (@tsudou/shared)
-├─ package.json                 Exposes limits / messages / types through exports
+├─ package.json                 Exposes api / limits / messages / types through exports
 ├─ tsconfig.json                No DOM or Node types
 └─ src/
+   ├─ api.ts                    API path prefix, token headers, and error codes
    ├─ limits.ts                 Input limits and retention period
    ├─ messages.ts               Validation messages
    └─ types.ts                  Domain types
@@ -357,10 +358,11 @@ New Service Workers activate immediately (`skipWaiting` / `clients.claim`) and d
 
 ## Code shared by server and frontend
 
-Both frontend and backend import three files from `shared/` (`@tsudou/shared`) by package name, such as `@tsudou/shared/limits`. Only modules in `exports` in `shared/package.json` are public.
+Both frontend and backend import four files from `shared/` (`@tsudou/shared`) by package name, such as `@tsudou/shared/limits`. Only modules in `exports` in `shared/package.json` are public.
 
 | File | Shared contents |
 | --- | --- |
+| `api.ts` | API path prefix (`API_PREFIX`), token header names, and error codes (`APP_ERROR_CODES`) |
 | `limits.ts` | Input limits (`LIMITS`) and retention (`RETENTION_MONTHS`) |
 | `messages.ts` | Validation message text |
 | `types.ts` | Domain types (`Candidate` / `Choice` / `EventView` / `AnswerView`, etc.) |

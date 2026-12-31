@@ -28,11 +28,9 @@ export function MyAnswerCard({ event, ...answerState }: MyAnswerCardProps) {
         {answerState.myAnswer ? t('自分の回答を編集') : t('出欠を回答する')}
       </h2>
       {event.closed ? (
-        <div className="mt-3">
-          <Alert variant="warning">
-            {t('このイベントは締め切られているため、回答できません。')}
-          </Alert>
-        </div>
+        <Alert variant="warning" className="mt-3">
+          {t('このイベントは締め切られているため、回答できません。')}
+        </Alert>
       ) : (
         <OpenAnswer event={event} {...answerState} />
       )}
@@ -55,21 +53,19 @@ function OpenAnswer({
   return (
     <>
       {justSaved && (
-        <div className="mt-3">
-          <Alert variant="success">{t('回答を保存しました。')}</Alert>
-        </div>
+        <Alert variant="success" className="mt-3">
+          {t('回答を保存しました。')}
+        </Alert>
       )}
       {formError && (
-        <div className="mt-3">
-          <Alert variant="error">{formError}</Alert>
-        </div>
+        <Alert variant="error" className="mt-3">
+          {formError}
+        </Alert>
       )}
       {keyIsStale && (
-        <div className="mt-3">
-          <Alert variant="warning">
-            {t('回答編集 URL に対応する回答が見つかりません。すでに削除された可能性があります。')}
-          </Alert>
-        </div>
+        <Alert variant="warning" className="mt-3">
+          {t('回答編集 URL に対応する回答が見つかりません。すでに削除された可能性があります。')}
+        </Alert>
       )}
       {myAnswer && mine && (
         <div className="mt-3">

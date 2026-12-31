@@ -1,4 +1,6 @@
-/** HTTP status per error code. AppErrorCode is derived from these keys. */
+import type { AppErrorCode } from '@tsudou/shared/api';
+
+/** HTTP status per error code. A missing or unknown code is a type error. */
 export const STATUS_BY_CODE = {
   VALIDATION: 400,
   FORBIDDEN: 403,
@@ -7,9 +9,7 @@ export const STATUS_BY_CODE = {
   DUPLICATE_NAME: 409,
   RATE_LIMITED: 429,
   INTERNAL: 500,
-} as const;
-
-export type AppErrorCode = keyof typeof STATUS_BY_CODE;
+} as const satisfies Record<AppErrorCode, number>;
 
 /**
  * An error the client can branch on. The HTTP layer (app.ts) determines the status from code
@@ -30,6 +30,6 @@ export class AppError extends Error {
 
 export const validationError = (detail: string) => new AppError('VALIDATION', detail);
 export const notFoundError = (detail: string) => new AppError('NOT_FOUND', detail);
-export const forbiddenError = (detail = '権限がありません') => new AppError('FORBIDDEN', detail);
+export const forbiddenError = (detail: string) => new AppError('FORBIDDEN', detail);
 export const duplicateNameError = () =>
   new AppError('DUPLICATE_NAME', 'この名前はすでに回答済みです');

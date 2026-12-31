@@ -26,13 +26,11 @@ async function seedEvent(overrides: Partial<ops.CreateEventArgs> = {}) {
     ...overrides,
   });
   const event = await ops.getEvent(repo, { eventId });
-  if (!event) throw new Error('seed failed');
   return { eventId, manageToken, event };
 }
 
 async function answerAll(eventId: string, name: string, statuses: ('YES' | 'NO' | 'MAYBE')[]) {
   const event = await ops.getEvent(repo, { eventId });
-  if (!event) throw new Error('event missing');
   return ops.submitAnswer(repo, {
     eventId,
     name,
@@ -123,7 +121,7 @@ describe('保持期間 (TTL)', () => {
     // Expired events are deleted by a once-a-day Cron Trigger, so the record remains and only its expiry passes
     await repo.updateEvent(eventId, { expiresAt: Math.floor(Date.now() / 1000) - 1 } as never);
 
-    expect(await ops.getEvent(repo, { eventId })).toBeNull();
+    await expect(ops.getEvent(repo, { eventId })).rejects.toThrow(/NOT_FOUND/);
     await expect(ops.updateEvent(repo, { eventId, manageToken, title: 'x' })).rejects.toThrow(
       /NOT_FOUND/,
     );
@@ -147,8 +145,8 @@ describe('getEvent', () => {
     expect(serialized).not.toContain('editTokenHash');
   });
 
-  it('存在しないイベントは null', async () => {
-    expect(await ops.getEvent(repo, { eventId: 'missing' })).toBeNull();
+  it('存在しないイベントは NOT_FOUND', async () => {
+    await expect(ops.getEvent(repo, { eventId: 'missing' })).rejects.toThrow(/NOT_FOUND/);
   });
 
   it('回答を作成順に返す', async () => {
@@ -157,7 +155,7 @@ describe('getEvent', () => {
     await answerAll(eventId, '佐藤', ['NO', 'NO']);
 
     const view = await ops.getEvent(repo, { eventId });
-    expect(view?.answers.map((a) => a.name)).toEqual(['山田', '佐藤']);
+    expect(view.answers.map((a) => a.name)).toEqual(['山田', '佐藤']);
   });
 });
 
@@ -389,14 +387,14 @@ describe('一連の流れ', () => {
     });
 
     const beforeClose = await ops.getEvent(repo, { eventId });
-    expect(beforeClose?.answers).toHaveLength(2);
-    expect(beforeClose?.answers.find((a) => a.name === '山田')?.message).toBe('遅れます');
+    expect(beforeClose.answers).toHaveLength(2);
+    expect(beforeClose.answers.find((a) => a.name === '山田')?.message).toBe('遅れます');
 
     await ops.updateEvent(repo, { eventId, manageToken, closed: true });
     await expect(answerAll(eventId, '鈴木', ['YES', 'YES'])).rejects.toThrow(/CLOSED/);
 
     await ops.deleteEvent(repo, { eventId, manageToken });
-    expect(await ops.getEvent(repo, { eventId })).toBeNull();
+    await expect(ops.getEvent(repo, { eventId })).rejects.toThrow(/NOT_FOUND/);
     expect(await repo.listAnswersByEvent(eventId)).toHaveLength(0);
   });
 });

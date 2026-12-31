@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
-import { THEME_PRESETS } from '../lib/theme-presets';
+import { findThemePreset } from '../lib/theme-presets';
 import { ThemePaletteDialog } from './theme-palette-dialog';
 
 export function ThemeToggle() {
   useLanguage();
   const { preference, setPreference, palette, setPalette } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const selectedPalette = THEME_PRESETS.find((preset) => preset.id === palette) ?? THEME_PRESETS[0];
 
   return (
     <div>
@@ -23,7 +22,7 @@ export function ThemeToggle() {
         <span
           aria-hidden="true"
           className="size-3 rounded-full"
-          style={{ backgroundColor: selectedPalette.accent }}
+          style={{ backgroundColor: findThemePreset(palette).accent }}
         />
       </button>
       {paletteOpen && (

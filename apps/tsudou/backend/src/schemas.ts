@@ -1,7 +1,7 @@
+import { APP_ERROR_CODES } from '@tsudou/shared/api';
 import { LIMITS } from '@tsudou/shared/limits';
 import type { AnswerStatus, AnswerView, Candidate, Choice, EventView } from '@tsudou/shared/types';
 import * as z from 'zod';
-import { type AppErrorCode, STATUS_BY_CODE } from './errors';
 
 /**
  * Define the shape of HTTP inputs and outputs with Zod. app.ts uses the request schemas for actual validation,
@@ -134,12 +134,10 @@ export const SubmitAnswerResultSchema = z
   })
   .meta({ id: 'SubmitAnswerResult' });
 
-const ERROR_CODES = Object.keys(STATUS_BY_CODE) as [AppErrorCode, ...AppErrorCode[]];
-
 export const ErrorResponseSchema = z
   .object({
     error: z.object({
-      code: z.enum(ERROR_CODES),
+      code: z.enum(APP_ERROR_CODES),
       message: z.string().meta({ description: 'Message suitable for direct display in the UI' }),
     }),
   })
