@@ -17,11 +17,8 @@ describe('useMapControlContainer', () => {
     const element = document.createElement('div');
     document.body.append(element);
     map = L.map(element).setView([35.4, 139.6], 8);
-    const mapRef = { current: map };
 
-    const { result, unmount } = renderHook(() =>
-      useMapControlContainer(mapRef, true, 'bottomright'),
-    );
+    const { result, unmount } = renderHook(() => useMapControlContainer(map, 'bottomright'));
 
     const container = result.current;
     expect(container).toHaveClass('leaflet-control');
@@ -35,9 +32,7 @@ describe('useMapControlContainer', () => {
   });
 
   it('waits until the map is ready', () => {
-    const { result } = renderHook(() =>
-      useMapControlContainer({ current: null }, false, 'topleft'),
-    );
+    const { result } = renderHook(() => useMapControlContainer(null, 'topleft'));
     expect(result.current).toBeNull();
   });
 });

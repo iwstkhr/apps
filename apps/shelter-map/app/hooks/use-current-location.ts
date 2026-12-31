@@ -24,14 +24,13 @@ export function getGeolocationErrorMessage(error: GeolocationPositionError): str
   }
 }
 
-export function useCurrentLocation(mapRef: React.RefObject<L.Map | null>, mapReady: boolean) {
+export function useCurrentLocation(map: L.Map | null) {
   const [layer] = useState(() => L.layerGroup());
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) {
+    if (!map) {
       return;
     }
 
@@ -39,7 +38,7 @@ export function useCurrentLocation(mapRef: React.RefObject<L.Map | null>, mapRea
     return () => {
       layer.remove();
     };
-  }, [layer, mapReady, mapRef]);
+  }, [layer, map]);
 
   const locate = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -52,8 +51,8 @@ export function useCurrentLocation(mapRef: React.RefObject<L.Map | null>, mapRea
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setIsLocating(false);
-        const map = mapRef.current;
-        if (!map) {
+        // The map may have been removed while waiting for the position, which also removes its layers.
+        if (!map?.hasLayer(layer)) {
           return;
         }
 
@@ -73,7 +72,7 @@ export function useCurrentLocation(mapRef: React.RefObject<L.Map | null>, mapRea
       },
       GEOLOCATION_OPTIONS,
     );
-  }, [layer, mapRef]);
+  }, [layer, map]);
 
   const dismissLocationError = useCallback(() => setLocationError(null), []);
 

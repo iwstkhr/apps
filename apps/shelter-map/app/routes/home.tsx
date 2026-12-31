@@ -1,16 +1,14 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { flushSync } from 'react-dom';
 import { ShelterFilterBar } from '~/components/filter/shelter-filter-bar';
 import { type MobileView, ViewTabs } from '~/components/layout/view-tabs';
-import { CurrentLocationButton } from '~/components/map/current-location-button';
+import { CurrentLocationControl } from '~/components/map/current-location-control';
 import { ListPanelToggle } from '~/components/map/list-panel-toggle';
-import { MapAlert } from '~/components/map/map-alert';
 import { MapHelpHint } from '~/components/map/map-help-hint';
 import { MapTileLayerControl } from '~/components/map/map-tile-layer-control';
 import { ShelterDataLoadingOverlay } from '~/components/map/shelter-data-loading-overlay';
 import { MapTable } from '~/components/table/map-table';
 import { useDebouncedValue } from '~/hooks/use-debounced-value';
-import { useMapControlContainer } from '~/hooks/use-map-control-container';
 import { useScreenSize } from '~/hooks/use-media-query';
 import { useShelterMap } from '~/hooks/use-shelter-map';
 import { cn } from '~/lib/cn';
@@ -34,22 +32,16 @@ export default function Home() {
     [filters, debouncedKeyword],
   );
   const {
+    map,
+    changeTileLayer,
     displayedShelters,
     visibleShelters,
     selectedShelterId,
     focusShelter,
     isLoading,
     loadError,
-    changeTileLayer,
-    locate,
-    isLocating,
-    locationError,
-    dismissLocationError,
-    mapRef,
-    mapReady,
   } = useShelterMap(mapContainerRef, appliedFilters);
-  // A Leaflet control, so the button stacks above the attribution even when it wraps on phones.
-  const locationControl = useMapControlContainer(mapRef, mapReady, 'bottomright');
+  const listedShelters = filters.withinMapOnly ? visibleShelters : displayedShelters;
   const [mobileView, setMobileView] = useState<MobileView>('map');
   const [listCollapsed, setListCollapsed] = useState(false);
   const listPanelId = useId();
@@ -70,11 +62,7 @@ export default function Home() {
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <ShelterFilterBar filters={filters} onChange={setFilters} />
-      <ViewTabs
-        view={mobileView}
-        listCount={filters.withinMapOnly ? visibleShelters.length : displayedShelters.length}
-        onChange={setMobileView}
-      />
+      <ViewTabs view={mobileView} listCount={listedShelters.length} onChange={setMobileView} />
 
       {loadError && (
         <div className="shrink-0 text-right text-sm font-medium text-red-700">{loadError}</div>
@@ -99,12 +87,7 @@ export default function Home() {
             controls={listPanelId}
             onToggle={() => setListCollapsed((collapsed) => !collapsed)}
           />
-          {locationControl &&
-            createPortal(
-              <CurrentLocationButton isLocating={isLocating} onClick={locate} />,
-              locationControl,
-            )}
-          {locationError && <MapAlert message={locationError} onDismiss={dismissLocationError} />}
+          <CurrentLocationControl map={map} />
         </div>
 
         <div
@@ -116,8 +99,8 @@ export default function Home() {
           )}
         >
           <MapTable
-            shelters={displayedShelters}
-            visibleShelters={visibleShelters}
+            shelters={listedShelters}
+            totalCount={displayedShelters.length}
             withinMapOnly={filters.withinMapOnly}
             onWithinMapOnlyChange={(withinMapOnly) => setFilters({ ...filters, withinMapOnly })}
             selectedShelterId={selectedShelterId}

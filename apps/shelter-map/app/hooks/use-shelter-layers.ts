@@ -9,10 +9,25 @@ import { filterSheltersWithinMap } from '~/lib/map/viewport-filter';
 import type { Shelter } from '~/types/shelter';
 import type { ShelterTypeKey } from '~/types/shelter-type';
 
+/**
+ * The shelters to draw: those in view, plus the one whose popup is open. The popup's auto-pan can
+ * move that shelter itself out of view, and removing its layer would close the popup.
+ */
+function getSheltersToDraw(
+  visibleShelters: Shelter[],
+  displayedShelters: Shelter[],
+  openPopupShelterId: Shelter['id'] | null,
+): Shelter[] {
+  if (!openPopupShelterId || visibleShelters.some((shelter) => shelter.id === openPopupShelterId)) {
+    return visibleShelters;
+  }
+  const openPopupShelter = displayedShelters.find((shelter) => shelter.id === openPopupShelterId);
+  return openPopupShelter ? [...visibleShelters, openPopupShelter] : visibleShelters;
+}
+
 /** Draws the shelters inside the viewport and keeps the selection in step with their popups. */
 export function useShelterLayers(
-  mapRef: React.RefObject<L.Map | null>,
-  mapReady: boolean,
+  map: L.Map | null,
   displayedShelters: Shelter[],
   selectedTypes: readonly ShelterTypeKey[],
 ) {
@@ -26,13 +41,11 @@ export function useShelterLayers(
   const [selectedShelterId, setSelectedShelterId] = useState<Shelter['id'] | null>(null);
   // The shelter whose popup opens once the map finishes moving to it.
   const pendingFocusIdRef = useRef<Shelter['id'] | null>(null);
-  // The shelter whose popup is open. Its layer is kept even when the popup's auto-pan moves the
-  // shelter itself out of view, because removing the layer would close the popup.
+  // The shelter whose popup is open.
   const openPopupShelterIdRef = useRef<Shelter['id'] | null>(null);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) {
+    if (!map) {
       return;
     }
 
@@ -53,11 +66,10 @@ export function useShelterLayers(
       unbindPopupEvents();
       group.remove();
     };
-  }, [mapReady, mapRef, shelterLayers]);
+  }, [map, shelterLayers]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) {
+    if (!map) {
       return;
     }
 
@@ -72,15 +84,10 @@ export function useShelterLayers(
       const visible = filterSheltersWithinMap(map, displayedShelters);
       setVisibleShelters(visible);
 
-      const openPopupShelterId = openPopupShelterIdRef.current;
-      const openPopupShelter =
-        openPopupShelterId && !visible.some((shelter) => shelter.id === openPopupShelterId)
-          ? displayedShelters.find((shelter) => shelter.id === openPopupShelterId)
-          : undefined;
       syncShelterLayers(
         group,
         registry,
-        openPopupShelter ? [...visible, openPopupShelter] : visible,
+        getSheltersToDraw(visible, displayedShelters, openPopupShelterIdRef.current),
         map.getZoom(),
         selectedTypes,
       );
@@ -100,11 +107,10 @@ export function useShelterLayers(
       map.off('zoomlevelschange', updateVisibleShelters);
       map.off('moveend', updateVisibleShelters);
     };
-  }, [displayedShelters, selectedTypes, mapReady, mapRef, shelterLayers]);
+  }, [displayedShelters, selectedTypes, map, shelterLayers]);
 
   const focusShelter = useCallback(
     (shelter: Shelter) => {
-      const map = mapRef.current;
       if (!map) {
         return;
       }
@@ -120,7 +126,7 @@ export function useShelterLayers(
         getMapFlyOptions(),
       );
     },
-    [mapRef],
+    [map],
   );
 
   return { visibleShelters, selectedShelterId, focusShelter };

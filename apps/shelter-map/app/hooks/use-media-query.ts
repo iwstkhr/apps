@@ -23,7 +23,7 @@ export function useMediaQuery(query: string, serverValue = false): boolean {
 }
 
 /** phone: one tab at a time / tablet: map and list stacked / wide: the list beside the map. */
-export type ScreenSize = 'phone' | 'tablet' | 'wide';
+type ScreenSize = 'phone' | 'tablet' | 'wide';
 
 export function useScreenSize(): ScreenSize {
   const isSm = useMediaQuery(SM_MEDIA_QUERY, true);

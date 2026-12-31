@@ -6,15 +6,13 @@ import { L } from '~/lib/leaflet';
  * in the same corner stack instead of overlapping, e.g. above the attribution however it wraps.
  */
 export function useMapControlContainer(
-  mapRef: React.RefObject<L.Map | null>,
-  mapReady: boolean,
+  map: L.Map | null,
   position: L.ControlPosition,
 ): HTMLElement | null {
   const [container, setContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) {
+    if (!map) {
       return;
     }
 
@@ -33,7 +31,7 @@ export function useMapControlContainer(
       control.remove();
       setContainer(null);
     };
-  }, [mapRef, mapReady, position]);
+  }, [map, position]);
 
   return container;
 }

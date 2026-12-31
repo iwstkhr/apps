@@ -7,29 +7,29 @@ import { cn } from '~/lib/cn';
 import type { Shelter } from '~/types/shelter';
 
 interface MapTableProps {
-  /** Shelters that pass the filters. */
+  /** The shelters to list. */
   shelters: Shelter[];
-  /** The filtered shelters inside the map viewport. */
-  visibleShelters?: Shelter[];
-  withinMapOnly?: boolean;
-  onWithinMapOnlyChange?: (withinMapOnly: boolean) => void;
-  selectedShelterId?: Shelter['id'] | null;
-  onSelect?: (shelter: Shelter) => void;
+  /** How many shelters pass the filters, including those outside the map viewport. */
+  totalCount: number;
+  /** Whether `shelters` is limited to the map viewport. */
+  withinMapOnly: boolean;
+  onWithinMapOnlyChange: (withinMapOnly: boolean) => void;
+  selectedShelterId: Shelter['id'] | null;
+  onSelect: (shelter: Shelter) => void;
   /** False while the list is hidden (the map tab on phones, or collapsed beside the map). */
-  visible?: boolean;
+  visible: boolean;
 }
 
 export function MapTable({
   shelters,
-  visibleShelters = shelters,
-  withinMapOnly = false,
+  totalCount,
+  withinMapOnly,
   onWithinMapOnlyChange,
   selectedShelterId,
   onSelect,
-  visible = true,
+  visible,
 }: MapTableProps) {
   const tableContainerRef = useRef<HTMLDivElement>(null);
-  const rows = withinMapOnly ? visibleShelters : shelters;
   // The wide table fits only between the breakpoints. Phones and the narrow sidebar beside the
   // map on wide screens show each shelter as a card instead.
   const layout = useScreenSize() === 'tablet' ? 'table' : 'card';
@@ -39,20 +39,18 @@ export function MapTable({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-slate-700">
-        {onWithinMapOnlyChange && (
-          <label className="inline-flex cursor-pointer items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={withinMapOnly}
-              onChange={(event) => onWithinMapOnlyChange(event.target.checked)}
-              className="size-3.5"
-            />
-            地図の表示範囲のみ
-          </label>
-        )}
+        <label className="inline-flex cursor-pointer items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={withinMapOnly}
+            onChange={(event) => onWithinMapOnlyChange(event.target.checked)}
+            className="size-3.5"
+          />
+          地図の表示範囲のみ
+        </label>
         <p className="ml-auto tabular-nums text-slate-600">
-          <span className="font-medium text-slate-800">{rows.length.toLocaleString()} 件</span>
-          {withinMapOnly && <span> / 該当 {shelters.length.toLocaleString()} 件</span>}
+          <span className="font-medium text-slate-800">{shelters.length.toLocaleString()} 件</span>
+          {withinMapOnly && <span> / 該当 {totalCount.toLocaleString()} 件</span>}
         </p>
       </div>
 
@@ -68,7 +66,7 @@ export function MapTable({
           >
             {layout === 'table' && <ShelterTableHeader ref={headerRef} />}
             <ShelterTableRows
-              shelters={rows}
+              shelters={shelters}
               scrollContainerRef={tableContainerRef}
               selectedShelterId={selectedShelterId}
               onSelect={onSelect}

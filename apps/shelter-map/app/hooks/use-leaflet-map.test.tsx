@@ -34,7 +34,7 @@ function MapHarness({ onReady }: { onReady: (api: ReturnType<typeof useLeafletMa
   const api = useLeafletMap(containerRef);
 
   useEffect(() => {
-    if (api.mapReady) {
+    if (api.map) {
       onReady(api);
     }
   }, [api, onReady]);
@@ -54,7 +54,7 @@ async function renderMap() {
   );
 
   await waitFor(() => {
-    expect(api?.mapReady).toBe(true);
+    expect(api?.map).toBe(mockMap);
   });
 
   return api as ReturnType<typeof useLeafletMap>;

@@ -17,10 +17,10 @@ See [specification.md](./specification.md) for features, screens, and data speci
 │ Browser SPA (React Router / Vite, ssr: false)                  │
 │                                                              │
 │ Home (routes/home.tsx) ── filters, mobile view tab           │
+│   ├─ CurrentLocationControl ──► Geolocation + marker         │
 │   └─ useShelterMap  ──► filters + viewport sync + selection    │
 │          ├─ useShelterData ──► fetchShelters → Shelter[]       │
 │          ├─ useLeafletMap  ──► Leaflet Map + tiles             │
-│          ├─ useCurrentLocation ──► Geolocation + marker        │
 │          │                                                   │
 │          ├─ displayedShelters ──► MapTable (virtualized list)  │
 │          └─ useShelterLayers ──► Leaflet layers                │
@@ -142,10 +142,10 @@ On `moveend` / `zoomlevelschange`, the app:
 
 | Module | Responsibility |
 | --- | --- |
-| `useShelterMap` | Combine the map, data, filters, shelter layers, and the current location |
+| `useShelterMap` | Combine the map, data, filters, and shelter layers |
 | `useShelterLayers` | Synchronize shelter layers with the viewport, and the selection with their popups |
 | `useShelterData` | Manage the GeoJSON loading lifecycle |
-| `useLeafletMap` | Initialize Leaflet, switch tiles, and handle resizing |
+| `useLeafletMap` | Initialize Leaflet, switch tiles, and handle resizing. `map` is `null` until the map exists, and the other hooks take it as is |
 | `useCurrentLocation` | Read the Geolocation API, draw the current location, and report errors |
 | `useDebouncedValue` | Delay keyword updates |
 | `useMediaQuery` | Match a media query; `useScreenSize` turns the `sm` and `lg` breakpoints into `phone`, `tablet`, or `wide` |
@@ -182,10 +182,10 @@ On `moveend` / `zoomlevelschange`, the app:
 | --- | --- |
 | filter | `ShelterFilterBar`, `ShelterTypeChip` |
 | layout | `AppShell`, `AppHeader`, `ViewTabs` |
-| map | `MapTileLayerControl`, `MapHelpHint`, `CurrentLocationButton`, `ListPanelToggle`, `MapAlert`, loading overlay |
+| map | `MapTileLayerControl`, `MapHelpHint`, `CurrentLocationControl` (`CurrentLocationButton` and `MapAlert`), `ListPanelToggle`, loading overlay |
 | table | `MapTable`, header, rows, row cells (table or card layout) |
 
-`routes/home.tsx` owns the map container ref, the filter state, the mobile view tab, and whether the list beside the map is collapsed, calls `useShelterMap`, and passes its state to the map and table as props.
+`routes/home.tsx` owns the map container ref, the filter state, the mobile view tab, and whether the list beside the map is collapsed, calls `useShelterMap`, chooses the shelters to list (all results or only those in the viewport), and passes its state to the map and table as props. `CurrentLocationControl` keeps the current location state to itself and needs only the map.
 
 ## Routing and build
 

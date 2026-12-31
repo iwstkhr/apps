@@ -1,6 +1,6 @@
 import { DATASET_UPDATED_AT } from '~/generated/dataset-meta';
 
-export const DATASET_SOURCE_URL = 'https://www.gsi.go.jp/bousaichiri/hinanbasho.html';
+const DATASET_SOURCE_URL = 'https://www.gsi.go.jp/bousaichiri/hinanbasho.html';
 
 // Shown in the map's attribution control next to the tile credits, so it stays visible with the
 // map on every layout. The span keeps it on one line, so the attribution wraps before it.

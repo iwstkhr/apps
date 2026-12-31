@@ -15,21 +15,21 @@ const ROW_BACKGROUND_CLASS = 'odd:bg-white even:bg-slate-50 hover:bg-blue-50';
 export function ShelterTableRows({
   shelters,
   scrollContainerRef,
-  selectedShelterId = null,
+  selectedShelterId,
   onSelect,
-  layout = 'table',
-  stickyHeaderHeight = 0,
-  visible = true,
+  layout,
+  stickyHeaderHeight,
+  visible,
 }: {
   shelters: Shelter[];
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
-  selectedShelterId?: Shelter['id'] | null;
-  onSelect?: (shelter: Shelter) => void;
-  layout?: ShelterRowLayout;
+  selectedShelterId: Shelter['id'] | null;
+  onSelect: (shelter: Shelter) => void;
+  layout: ShelterRowLayout;
   /** Height of the sticky header above the rows inside the same scroll container. */
-  stickyHeaderHeight?: number;
+  stickyHeaderHeight: number;
   /** False while the list is hidden (the map tab on phones); it scrolls once shown again. */
-  visible?: boolean;
+  visible: boolean;
 }) {
   const rowVirtualizer = useVirtualizer({
     count: shelters.length,
@@ -86,11 +86,11 @@ export function ShelterTableRows({
             tabIndex={0}
             aria-current={selected || undefined}
             title="地図で表示"
-            onClick={() => onSelect?.(shelter)}
+            onClick={() => onSelect(shelter)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                onSelect?.(shelter);
+                onSelect(shelter);
               }
             }}
           >

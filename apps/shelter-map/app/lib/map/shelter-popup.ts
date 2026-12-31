@@ -20,7 +20,7 @@ function escapeHtml(value: string): string {
 }
 
 // Opens directions in Google Maps; the starting point is left to Google Maps itself.
-export function getDirectionsUrl(shelter: Shelter): string {
+function getDirectionsUrl(shelter: Shelter): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${shelter.latitude},${shelter.longitude}`;
 }
 

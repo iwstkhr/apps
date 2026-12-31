@@ -22,14 +22,19 @@ vi.mock('@tanstack/react-virtual', () => ({
   },
 }));
 
+const defaultProps: React.ComponentProps<typeof ShelterTableRows> = {
+  shelters: [createShelter()],
+  scrollContainerRef: createRef<HTMLDivElement>(),
+  selectedShelterId: null,
+  onSelect: vi.fn(),
+  layout: 'table',
+  stickyHeaderHeight: 0,
+  visible: true,
+};
+
 describe('ShelterTableRows', () => {
   it('renders virtualized shelter cells directly from the domain model', () => {
-    render(
-      <ShelterTableRows
-        shelters={[createShelter()]}
-        scrollContainerRef={createRef<HTMLDivElement>()}
-      />,
-    );
+    render(<ShelterTableRows {...defaultProps} />);
 
     const row = screen.getByRole('row');
     expect(within(row).getByText('テスト避難所')).toBeInTheDocument();
@@ -42,11 +47,7 @@ describe('ShelterTableRows', () => {
     const shelter = createShelter();
     const onSelect = vi.fn();
     const { rerender } = render(
-      <ShelterTableRows
-        shelters={[shelter]}
-        scrollContainerRef={createRef<HTMLDivElement>()}
-        onSelect={onSelect}
-      />,
+      <ShelterTableRows {...defaultProps} shelters={[shelter]} onSelect={onSelect} />,
     );
 
     const row = screen.getByRole('row');
@@ -58,8 +59,8 @@ describe('ShelterTableRows', () => {
 
     rerender(
       <ShelterTableRows
+        {...defaultProps}
         shelters={[shelter]}
-        scrollContainerRef={createRef<HTMLDivElement>()}
         selectedShelterId={shelter.id}
         onSelect={onSelect}
       />,
@@ -68,13 +69,7 @@ describe('ShelterTableRows', () => {
   });
 
   it('renders a card with the designated disaster types in the card layout', () => {
-    render(
-      <ShelterTableRows
-        shelters={[createShelter()]}
-        scrollContainerRef={createRef<HTMLDivElement>()}
-        layout="card"
-      />,
-    );
+    render(<ShelterTableRows {...defaultProps} layout="card" />);
 
     const cells = within(screen.getByRole('row')).getAllByRole('cell');
     expect(cells).toHaveLength(3);
@@ -82,13 +77,7 @@ describe('ShelterTableRows', () => {
   });
 
   it('offsets scrolling by the sticky header height', () => {
-    render(
-      <ShelterTableRows
-        shelters={[createShelter()]}
-        scrollContainerRef={createRef<HTMLDivElement>()}
-        stickyHeaderHeight={48}
-      />,
-    );
+    render(<ShelterTableRows {...defaultProps} stickyHeaderHeight={48} />);
 
     expect(virtualizerOptions.current).toMatchObject({ scrollMargin: 48, scrollPaddingStart: 48 });
     // Item starts include the margin, but the rows are positioned inside the row group below it

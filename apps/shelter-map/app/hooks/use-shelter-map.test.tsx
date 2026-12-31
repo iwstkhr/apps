@@ -51,8 +51,7 @@ const changeTileLayer = vi.fn();
 describe('useShelterMap', () => {
   beforeEach(() => {
     vi.mocked(useLeafletMap).mockReturnValue({
-      mapRef: { current: mockMap },
-      mapReady: true,
+      map: mockMap,
       changeTileLayer,
     });
     vi.mocked(useShelterData).mockReturnValue({
@@ -258,7 +257,7 @@ describe('useShelterMap', () => {
     );
   });
 
-  it('adds shelter layer groups to the map and removes them on unmount', async () => {
+  it('adds the shelter layer group to the map and removes it on unmount', async () => {
     const removeSpy = vi.spyOn(L.LayerGroup.prototype, 'remove');
 
     const mapContainerRef = createRef<HTMLDivElement>();
@@ -270,11 +269,9 @@ describe('useShelterMap', () => {
       expect(result.current.displayedShelters).toEqual(shelters);
     });
 
-    // The shelter layers and the current location layer
-    const addedLayers = mockMap.addLayer.mock.calls.map((call: unknown[]) => call[0]);
-    expect(addedLayers).toHaveLength(2);
-    expect(addedLayers.every((layer: unknown) => layer instanceof L.LayerGroup)).toBe(true);
-    const shelterGroup = addedLayers.find((layer: unknown) => layer instanceof L.FeatureGroup);
+    expect(mockMap.addLayer).toHaveBeenCalledOnce();
+    const shelterGroup = mockMap.addLayer.mock.calls[0]?.[0];
+    expect(shelterGroup).toBeInstanceOf(L.FeatureGroup);
     expect((shelterGroup as L.FeatureGroup).getAttribution?.()).toContain(
       'href="https://www.gsi.go.jp/bousaichiri/hinanbasho.html"',
     );
@@ -289,7 +286,8 @@ describe('useShelterMap', () => {
     removeSpy.mockClear();
     unmount();
 
-    expect(removeSpy).toHaveBeenCalledTimes(2);
+    expect(removeSpy).toHaveBeenCalledOnce();
+    expect(removeSpy.mock.contexts[0]).toBe(shelterGroup);
     removeSpy.mockRestore();
   });
 

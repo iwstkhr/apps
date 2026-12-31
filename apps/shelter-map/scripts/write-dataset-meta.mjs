@@ -1,18 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-
 import { pathToFileURL } from 'node:url';
 
-export const outputPath = 'app/generated/dataset-meta.ts';
+const outputPath = 'app/generated/dataset-meta.ts';
 const geojsonPath = 'public/assets/mergeFromCity_2.geojson';
 const gzPath = 'public/assets/mergeFromCity_2.geojson.gz';
 
-export function formatDatasetDate(date) {
+function formatDatasetDate(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
+// Also imported by .github/workflows/shelter-map-update-geojson.yml.
 export function readExistingUpdatedAt() {
   if (!existsSync(outputPath)) {
     return null;
@@ -22,17 +22,13 @@ export function readExistingUpdatedAt() {
   return match?.[1] ?? null;
 }
 
-export function resolveUpdatedAt({ sourcePath } = {}) {
+function resolveUpdatedAt() {
   if (process.env.DATASET_UPDATED_AT) {
     return process.env.DATASET_UPDATED_AT;
   }
 
   if (process.env.DATASET_LAST_MODIFIED) {
     return formatDatasetDate(new Date(process.env.DATASET_LAST_MODIFIED));
-  }
-
-  if (sourcePath && existsSync(sourcePath)) {
-    return formatDatasetDate(statSync(sourcePath).mtime);
   }
 
   if (existsSync(geojsonPath)) {
@@ -51,7 +47,7 @@ export function resolveUpdatedAt({ sourcePath } = {}) {
   throw new Error(`Missing dataset files and ${outputPath}`);
 }
 
-export function writeDatasetMeta(updatedAt) {
+function writeDatasetMeta(updatedAt) {
   mkdirSync('app/generated', { recursive: true });
   writeFileSync(
     outputPath,
