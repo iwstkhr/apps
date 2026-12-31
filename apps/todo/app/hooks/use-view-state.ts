@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isResetting } from '~/lib/app-reset';
 import type { FolderSelection } from '~/lib/folder-tree';
-import { DEFAULT_FILTERS, type SortKey } from '~/lib/todo-filters';
+import { readStored, writeStored } from '~/lib/storage';
+import { DEFAULT_FILTERS, isSortKey, type SortKey } from '~/lib/todo-filters';
 import { isPriority, type Priority } from '~/types/todo';
 
 // View state is a per-device preference, so it is stored apart from the todo data
@@ -30,9 +31,9 @@ export interface ViewState {
 
 /** Read the saved view state. null when missing, corrupted, or unreadable (e.g. private mode). */
 export function readViewState(): ViewState | null {
+  const raw = readStored(VIEW_STATE_KEY);
+  if (raw === null) return null;
   try {
-    const raw = localStorage.getItem(VIEW_STATE_KEY);
-    if (raw === null) return null;
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return null;
     const { folder, collapsed, sidebarWidth, sort, priority } = data as Record<string, unknown>;
@@ -46,14 +47,7 @@ export function readViewState(): ViewState | null {
         typeof sidebarWidth === 'number' && Number.isFinite(sidebarWidth)
           ? clampSidebarWidth(sidebarWidth)
           : SIDEBAR_WIDTH.default,
-      sort:
-        sort === 'due' ||
-        sort === 'priority' ||
-        sort === 'status' ||
-        sort === 'created' ||
-        sort === 'custom'
-          ? sort
-          : DEFAULT_FILTERS.sort,
+      sort: isSortKey(sort) ? sort : DEFAULT_FILTERS.sort,
     };
   } catch {
     return null;
@@ -63,11 +57,7 @@ export function readViewState(): ViewState | null {
 export function writeViewState(state: ViewState): void {
   // While resetting, do not write the pending state back when the page reloads
   if (isResetting()) return;
-  try {
-    localStorage.setItem(VIEW_STATE_KEY, JSON.stringify(state));
-  } catch {
-    // The UI keeps working even when saving fails
-  }
+  writeStored(VIEW_STATE_KEY, JSON.stringify(state));
 }
 
 /**
@@ -138,16 +128,51 @@ export function useViewState() {
     [],
   );
 
+  // Folders and priorities are alternative views, so selecting one clears the other
+  const selectFolder = useCallback((folder: SidebarSelection) => {
+    setSelectedPriority(null);
+    setSelectedFolder(folder);
+  }, []);
+  const selectPriority = useCallback((priority: Priority) => {
+    setSelectedFolder('all');
+    setSelectedPriority(priority);
+  }, []);
+
+  const toggleCollapsed = useCallback(
+    (id: string) =>
+      setCollapsedFolders((current) => {
+        const next = new Set(current);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+    [],
+  );
+  const expandFolder = useCallback(
+    (id: string) =>
+      setCollapsedFolders((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      }),
+    [],
+  );
+
   return {
     selectedPriority,
     setSelectedPriority,
     selectedFolder,
     setSelectedFolder,
+    selectFolder,
+    selectPriority,
     collapsedFolders,
     setCollapsedFolders,
+    toggleCollapsed,
+    expandFolder,
     sidebarWidth,
     setSidebarWidth,
     sort,
     setSort,
   };
 }
+
+export type ViewStateControls = ReturnType<typeof useViewState>;

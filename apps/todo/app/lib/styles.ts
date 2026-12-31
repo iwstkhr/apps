@@ -23,3 +23,7 @@ export const dangerPrimaryButtonClass = `${buttonBaseClass} bg-red-600 text-whit
 /** Icon-only action buttons. The pointer cursor makes them look clickable */
 export const iconButtonClass =
   'cursor-pointer rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100';
+
+/** A card that stands for a visually hidden radio button (its `peer`), such as a theme or a folder color */
+export const radioCardClass =
+  'rounded-md border border-slate-300 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-blue-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-500 dark:border-slate-700 dark:peer-checked:bg-blue-950';

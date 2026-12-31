@@ -13,13 +13,13 @@ import {
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reloadPage, setResetting } from '~/lib/app-reset';
+import { toLocalDateString } from '~/lib/date';
 import { createExport } from '~/lib/export-import';
 import { forgetSavedLanguageForTesting, LANGUAGE_KEY } from '~/lib/i18n';
 import { closeDbForTesting, getAll, putAll, putTodos } from '~/lib/todo-db';
 import Home from '~/routes/home';
 import { createDataTransfer } from '~/test/drag';
 import { createFolderFixture, createTodoFixture } from '~/test/fixtures';
-import { toLocalDateString } from '~/types/todo';
 
 vi.mock('~/lib/app-reset', async (importOriginal) => ({
   ...(await importOriginal<typeof import('~/lib/app-reset')>()),

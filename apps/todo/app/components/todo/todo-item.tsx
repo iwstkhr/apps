@@ -7,25 +7,25 @@ import {
   FaGripVertical,
   FaPen,
   FaRedo,
-  FaRegStickyNote,
-  FaTimes,
   FaTrash,
 } from 'react-icons/fa';
 import { DueDateChip } from '~/components/todo/due-date-chip';
-import { MemoInput, TitleInput } from '~/components/todo/inline-edit';
-import { MarkdownMemo } from '~/components/todo/markdown-memo';
+import { TitleInput } from '~/components/todo/inline-edit';
+import { LabelOptions } from '~/components/todo/label-options';
 import { TodoForm } from '~/components/todo/todo-form';
+import { TodoMemo } from '~/components/todo/todo-memo';
+import { TodoTags } from '~/components/todo/todo-tags';
 import { cn } from '~/lib/cn';
 import { t } from '~/lib/i18n';
 import { iconButtonClass } from '~/lib/styles';
 import { setDraggedTodo } from '~/lib/todo-drag';
 import type { DropPosition } from '~/lib/todo-order';
 import type { Folder } from '~/types/folder';
+import { REPEAT_LABELS } from '~/types/repeat';
 import {
   PRIORITIES,
   PRIORITY_LABELS,
   type Priority,
-  REPEAT_LABELS,
   STATUS_LABELS,
   STATUSES,
   type Todo,
@@ -48,13 +48,8 @@ const STATUS_CLASSES: Record<TodoStatus, string> = {
   done: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
 };
 
-interface TodoItemProps {
-  todo: Todo;
-  today: string;
-  tagSuggestions: string[];
-  folders: Folder[];
-  /** The folder path to show. null when it is the folder being viewed */
-  folderPath: string | null;
+/** What can be done to an item. TodoList passes these through from the page */
+export interface TodoItemActions {
   onStatusChange: (id: string, status: TodoStatus) => void;
   /** Blank titles are ignored */
   onTitleChange: (id: string, title: string) => void;
@@ -67,6 +62,15 @@ interface TodoItemProps {
   onRemove: (id: string) => void;
   onTagClick: (tag: string) => void;
   onRemoveTag: (id: string, tag: string) => void;
+}
+
+interface TodoItemProps extends TodoItemActions {
+  todo: Todo;
+  today: string;
+  tagSuggestions: string[];
+  folders: Folder[];
+  /** The folder path to show. null when it is the folder being viewed */
+  folderPath: string | null;
   dropPosition?: DropPosition;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -93,7 +97,6 @@ export function TodoItem({
 }: TodoItemProps) {
   const [editing, setEditing] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
-  const [editingMemo, setEditingMemo] = useState(false);
   const [dragging, setDragging] = useState(false);
   const done = todo.status === 'done';
 
@@ -249,11 +252,7 @@ export function TodoItem({
             onChange={(event) => onStatusChange(todo.id, event.target.value as TodoStatus)}
             aria-label={t('「{0}」のステータス', [todo.title])}
           >
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {t(STATUS_LABELS[status])}
-              </option>
-            ))}
+            <LabelOptions values={STATUSES} labels={STATUS_LABELS} />
           </select>
           {/* Only the icon and the level, so the row fits on one line on narrow screens. The select's name says 優先度 */}
           <span
@@ -270,11 +269,7 @@ export function TodoItem({
               onChange={(event) => onPriorityChange(todo.id, event.target.value as Priority)}
               aria-label={t('「{0}」の優先度', [todo.title])}
             >
-              {PRIORITIES.map((priority) => (
-                <option key={priority} value={priority}>
-                  {t(PRIORITY_LABELS[priority])}
-                </option>
-              ))}
+              <LabelOptions values={PRIORITIES} labels={PRIORITY_LABELS} />
             </select>
           </span>
           <DueDateChip todo={todo} today={today} onChange={onDueDateChange} />
@@ -286,75 +281,8 @@ export function TodoItem({
             </span>
           )}
         </div>
-        {todo.tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {todo.tags.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex items-center overflow-hidden rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-              >
-                <button
-                  type="button"
-                  className="cursor-pointer py-0.5 pl-2 pr-1 hover:bg-blue-100 dark:hover:bg-blue-900"
-                  onClick={() => onTagClick(tag)}
-                  title={t('タグ「{0}」で絞り込む', [tag])}
-                >
-                  #{tag}
-                </button>
-                <button
-                  type="button"
-                  className="cursor-pointer py-1 pl-1 pr-2 hover:bg-blue-100 dark:hover:bg-blue-900"
-                  onClick={() => onRemoveTag(todo.id, tag)}
-                  aria-label={t('「{0}」からタグ「{1}」を削除', [todo.title, tag])}
-                  title={t('タグ「{0}」を削除', [tag])}
-                >
-                  <FaTimes className="h-2.5 w-2.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        {editingMemo ? (
-          <MemoInput
-            memo={todo.memo}
-            onSave={(memo) => {
-              onMemoChange(todo.id, memo);
-              setEditingMemo(false);
-            }}
-            onCancel={() => setEditingMemo(false)}
-          />
-        ) : !todo.memo ? (
-          // Shown where the memo goes, so it reads as an empty memo that can be filled
-          <button
-            type="button"
-            className="flex w-full cursor-text items-center gap-1.5 rounded border border-dashed border-slate-300 px-2 py-1 text-left text-sm text-slate-400 hover:border-slate-400 hover:text-slate-600 dark:border-slate-700 dark:text-slate-500 dark:hover:border-slate-500 dark:hover:text-slate-300"
-            onClick={() => setEditingMemo(true)}
-            aria-label={t('「{0}」にメモを追加', [todo.title])}
-          >
-            <FaRegStickyNote className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t('メモを追加')}</span>
-          </button>
-        ) : (
-          // The memo can hold links, so it cannot be a button. Keyboard users edit it with the edit button.
-          // On hover a solid outline shows it can be edited. A ring keeps the text from moving, and solid rather than
-          // dashed, since a dashed outline marks an empty slot such as メモを追加. Touch screens have no hover
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the edit button offers the same by keyboard
-          // biome-ignore lint/a11y/noStaticElementInteractions: see above
-          <div
-            className="-mx-1.5 cursor-text rounded px-1.5 pb-1 transition-colors hover:bg-slate-50 hover:ring-1 hover:ring-slate-300 dark:hover:bg-white/5 dark:hover:ring-slate-700"
-            title={t('クリックしてメモを編集')}
-            onClick={(event) => {
-              // Links, task boxes, and 続きを読む keep working, and selecting text to copy it does not start editing
-              if ((event.target as Element).closest('a, button, input')) return;
-              if (window.getSelection()?.toString()) return;
-              setEditingMemo(true);
-            }}
-          >
-            <MarkdownMemo onChange={(memo) => onMemoChange(todo.id, memo)}>
-              {todo.memo}
-            </MarkdownMemo>
-          </div>
-        )}
+        <TodoTags todo={todo} onTagClick={onTagClick} onRemoveTag={onRemoveTag} />
+        <TodoMemo todo={todo} onChange={onMemoChange} />
       </div>
     </li>
   );

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { toLocalDateString } from '~/lib/date';
 import { createTodoFixture } from '~/test/fixtures';
+import { nextDueDate, type Repeat, type RepeatFrequency } from '~/types/repeat';
 import {
   createNextOccurrence,
   createTodo,
@@ -7,18 +9,14 @@ import {
   getDueStatus,
   moveTodoToFolder,
   moveTodoToTrash,
-  nextDueDate,
   normalizeTags,
   parseTagText,
   patchTodo,
-  type Repeat,
-  type RepeatFrequency,
   restoreTodoFromTrash,
   setTodoStatus,
   shouldPurge,
   type TodoInput,
   TRASH_RETENTION_DAYS,
-  toLocalDateString,
   toTodo,
   updateTodo,
 } from '~/types/todo';

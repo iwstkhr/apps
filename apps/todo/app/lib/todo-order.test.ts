@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyFilters, DEFAULT_FILTERS } from '~/lib/todo-filters';
-import { compareCustomOrder, reorderTodos } from '~/lib/todo-order';
+import { appendTodo, compareCustomOrder, reorderTodos } from '~/lib/todo-order';
 import { createTodoFixture } from '~/test/fixtures';
 
 const a = createTodoFixture({ id: 'a', customOrder: 0 });
@@ -92,5 +92,25 @@ describe('custom order', () => {
       [...next].sort((a, b) => (a.customOrder ?? 0) - (b.customOrder ?? 0)).map((t) => t.id),
     ).toEqual(['z', 'x', 'y']);
     expect(new Set(next.map((todo) => todo.customOrder)).size).toBe(3);
+  });
+});
+
+describe('appendTodo', () => {
+  const added = createTodoFixture({ id: 'new', createdAt: '2026-11-01T00:00:00.000Z' });
+
+  it('only adds the task while the custom order is not in use', () => {
+    const current = [createTodoFixture(), createTodoFixture()];
+    const { next, changed } = appendTodo(current, added);
+    expect(next).toEqual([...current, added]);
+    expect(changed).toEqual([added]);
+  });
+
+  it('gives the last number and rewrites only the tasks whose number changes', () => {
+    const { next, changed } = appendTodo([a, hidden, c], added);
+    expect(ids(next)).toEqual(['a', 'hidden', 'c', 'new']);
+    expect(next.map((todo) => todo.customOrder)).toEqual([0, 1, 2, 3]);
+    expect(next[0]).toBe(a);
+    expect(changed.map((todo) => todo.id)).toEqual(['c', 'new']);
+    expect(changed[0]?.updatedAt).toBe(added.createdAt);
   });
 });

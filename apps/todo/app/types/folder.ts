@@ -1,3 +1,5 @@
+import { isIsoDateTime } from '~/lib/date';
+
 export interface Folder {
   id: string;
   name: string;
@@ -51,10 +53,6 @@ export function updateFolder(folder: Folder, input: FolderInput, now: Date = new
     order: input.parentId === folder.parentId ? folder.order : null,
     updatedAt: now.toISOString(),
   };
-}
-
-function isIsoDateTime(value: unknown): value is string {
-  return typeof value === 'string' && !Number.isNaN(Date.parse(value));
 }
 
 /**

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { FaFolder } from 'react-icons/fa';
 import { FolderSelect } from '~/components/folder/folder-select';
 import { Modal } from '~/components/layout/modal';
+import { cn } from '~/lib/cn';
 import { t } from '~/lib/i18n';
-import { inputClass, primaryButtonClass, secondaryButtonClass } from '~/lib/styles';
+import { inputClass, primaryButtonClass, radioCardClass, secondaryButtonClass } from '~/lib/styles';
 import {
   DEFAULT_FOLDER_COLOR,
   FOLDER_NAME_MAX_LENGTH,
@@ -81,7 +82,12 @@ export function FolderDialog({
                   className="peer sr-only"
                   aria-label={t(preset.label)}
                 />
-                <span className="flex flex-col items-center gap-1 rounded-md border border-slate-300 px-2 py-2 text-xs peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-blue-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-500 dark:border-slate-700 dark:peer-checked:border-blue-400 dark:peer-checked:bg-blue-950 dark:peer-checked:ring-blue-400">
+                <span
+                  className={cn(
+                    radioCardClass,
+                    'flex flex-col items-center gap-1 px-2 py-2 text-xs dark:peer-checked:border-blue-400 dark:peer-checked:ring-blue-400',
+                  )}
+                >
                   <FaFolder
                     className="h-5 w-5"
                     style={{ color: preset.value }}

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import type { IconType } from 'react-icons';
 import {
   FaCheck,
   FaEllipsisH,
@@ -24,6 +25,44 @@ interface HeaderMenuProps {
 
 const itemClass =
   'flex w-full items-center gap-2.5 rounded px-2.5 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:bg-slate-800';
+
+const dividerClass = 'my-1.5 border-slate-200 dark:border-slate-700';
+
+interface MenuItemProps {
+  Icon: IconType;
+  label: string;
+  title?: string;
+  /** Red, for actions that delete everything (after a confirmation) */
+  danger?: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}
+
+function MenuItem({
+  Icon,
+  label,
+  title,
+  danger = false,
+  disabled = false,
+  onSelect,
+}: MenuItemProps) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={cn(itemClass, danger && 'text-red-700 dark:text-red-400')}
+      // Use aria-disabled instead of disabled so that focus can still move to it
+      aria-disabled={disabled || undefined}
+      title={title}
+      onClick={() => {
+        if (!disabled) onSelect();
+      }}
+    >
+      <Icon className="shrink-0" aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
 
 /**
  * The 「メニュー」 at the right end of the header, grouping language, theme, export, import, deleting all data, and resetting the app.
@@ -158,67 +197,43 @@ export function HeaderMenu({
               </button>
             ))}
           </div>
-          <hr className="my-1.5 border-slate-200 dark:border-slate-700" />
-          <button
-            type="button"
-            role="menuitem"
-            className={itemClass}
-            onClick={() => choose(() => themeDialogRef.current?.showModal())}
-          >
-            <FaPalette className="shrink-0" aria-hidden="true" />
-            {t('テーマ…')}
-          </button>
-          <hr className="my-1.5 border-slate-200 dark:border-slate-700" />
-          <button
-            type="button"
-            role="menuitem"
-            className={itemClass}
-            // Use aria-disabled instead of disabled so that focus can still move to it
-            aria-disabled={exportDisabled || undefined}
+          <hr className={dividerClass} />
+          <MenuItem
+            Icon={FaPalette}
+            label={t('テーマ…')}
+            onSelect={() => choose(() => themeDialogRef.current?.showModal())}
+          />
+          <hr className={dividerClass} />
+          <MenuItem
+            Icon={FaFileExport}
+            label={t('エクスポート')}
             title={t('すべての TODO を JSON ファイルに保存します')}
-            onClick={() => {
-              if (!exportDisabled) choose(onExport);
-            }}
-          >
-            <FaFileExport className="shrink-0" aria-hidden="true" />
-            {t('エクスポート')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={itemClass}
+            disabled={exportDisabled}
+            onSelect={() => choose(onExport)}
+          />
+          <MenuItem
+            Icon={FaFileImport}
+            label={t('インポート')}
             title={t('エクスポートした JSON ファイルを読み込みます')}
-            onClick={() => choose(onImport)}
-          >
-            <FaFileImport className="shrink-0" aria-hidden="true" />
-            {t('インポート')}
-          </button>
-          <hr className="my-1.5 border-slate-200 dark:border-slate-700" />
-          <button
-            type="button"
-            role="menuitem"
-            // Red, because it deletes everything (after a confirmation)
-            className={cn(itemClass, 'text-red-700 dark:text-red-400')}
-            aria-disabled={clearAllDisabled || undefined}
+            onSelect={() => choose(onImport)}
+          />
+          <hr className={dividerClass} />
+          <MenuItem
+            Icon={FaTrashAlt}
+            label={t('すべてのデータを削除…')}
             title={t('すべての TODO とフォルダを削除します')}
-            onClick={() => {
-              if (!clearAllDisabled) choose(onClearAll);
-            }}
-          >
-            <FaTrashAlt className="shrink-0" aria-hidden="true" />
-            {t('すべてのデータを削除…')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            // Always available: settings can remain even when there are no todos or folders
-            className={cn(itemClass, 'text-red-700 dark:text-red-400')}
+            danger
+            disabled={clearAllDisabled}
+            onSelect={() => choose(onClearAll)}
+          />
+          {/* Always available: settings can remain even when there are no todos or folders */}
+          <MenuItem
+            Icon={FaUndoAlt}
+            label={t('アプリを初期化…')}
             title={t('データと設定をすべて消して最初の状態に戻します')}
-            onClick={() => choose(onResetApp)}
-          >
-            <FaUndoAlt className="shrink-0" aria-hidden="true" />
-            {t('アプリを初期化…')}
-          </button>
+            danger
+            onSelect={() => choose(onResetApp)}
+          />
         </div>
       )}
 

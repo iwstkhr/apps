@@ -1,13 +1,13 @@
 import { type DragEvent, useState } from 'react';
-import { TodoItem } from '~/components/todo/todo-item';
+import { TodoItem, type TodoItemActions } from '~/components/todo/todo-item';
 import { type FolderSelection, formatFolderPath } from '~/lib/folder-tree';
 import { t } from '~/lib/i18n';
 import { getDraggedTodo, isDraggingTodo } from '~/lib/todo-drag';
 import type { DropPosition } from '~/lib/todo-order';
 import type { Folder } from '~/types/folder';
-import type { Priority, Todo, TodoInput, TodoStatus } from '~/types/todo';
+import type { Todo } from '~/types/todo';
 
-interface TodoListProps {
+interface TodoListProps extends TodoItemActions {
   todos: Todo[];
   folders: Folder[];
   /** The folder selected in the list. Todos directly inside it do not show the folder name */
@@ -15,15 +15,6 @@ interface TodoListProps {
   today: string;
   tagSuggestions: string[];
   emptyMessage: string;
-  onStatusChange: (id: string, status: TodoStatus) => void;
-  onTitleChange: (id: string, title: string) => void;
-  onMemoChange: (id: string, memo: string) => void;
-  onPriorityChange: (id: string, priority: Priority) => void;
-  onDueDateChange: (id: string, dueDate: string | null) => void;
-  onEdit: (id: string, input: TodoInput) => Promise<void>;
-  onRemove: (id: string) => void;
-  onTagClick: (tag: string) => void;
-  onRemoveTag: (id: string, tag: string) => void;
   onReorder?: (id: string, targetId: string, position: DropPosition) => void;
 }
 

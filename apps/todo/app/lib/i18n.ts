@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { readStored, writeStored } from '~/lib/storage';
 import { english } from '~/lib/translations';
 
 // As in tsudou, the Japanese text itself is the key used to look up the English translation.
@@ -20,13 +21,10 @@ let unsavedLanguage: Language | null = null;
 let savedLanguage: Language | null | undefined;
 
 function readSavedLanguage(): Language | null {
-  if (savedLanguage !== undefined) return savedLanguage;
-  try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
+  if (savedLanguage === undefined) {
+    // When storage cannot be read, this is null and the browser's language is shown
+    const saved = readStored(LANGUAGE_KEY);
     savedLanguage = isLanguage(saved) ? saved : null;
-  } catch {
-    // Show the browser's language even when storage cannot be read
-    savedLanguage = null;
   }
   return savedLanguage;
 }
@@ -79,11 +77,10 @@ export const APP_DESCRIPTION =
   'ブラウザだけで使える TODO 管理アプリ。データは端末の中にだけ保存されます。';
 
 export function setLanguage(language: Language): void {
-  try {
-    localStorage.setItem(LANGUAGE_KEY, language);
+  if (writeStored(LANGUAGE_KEY, language)) {
     unsavedLanguage = null;
     savedLanguage = language;
-  } catch {
+  } else {
     unsavedLanguage = language;
   }
   applyLanguage(language);

@@ -4,6 +4,7 @@ import { cn } from '~/lib/cn';
 import { t } from '~/lib/i18n';
 import { handleListEnter } from '~/lib/markdown-list';
 import { primaryButtonClass, secondaryButtonClass } from '~/lib/styles';
+import { TITLE_MAX_LENGTH } from '~/types/todo';
 
 /**
  * Ends an in-place edit once, by a key, a button, or focus leaving the field and its buttons.
@@ -61,7 +62,7 @@ export function TitleInput({ title, onSave, onCancel }: TitleInputProps) {
         }}
         onFocus={(event) => event.currentTarget.select()}
         aria-label={t('タイトル')}
-        maxLength={200}
+        maxLength={TITLE_MAX_LENGTH}
         // biome-ignore lint/a11y/noAutofocus: editing starts from a click on the title, so focus moves to it
         autoFocus
       />

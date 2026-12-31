@@ -107,9 +107,7 @@ export function putAndDeleteTodos(put: readonly Todo[], remove: readonly string[
 }
 
 export function deleteTodos(ids: readonly string[]): Promise<void> {
-  return write((stores) => {
-    for (const id of ids) stores.todos.delete(id);
-  });
+  return putAndDeleteTodos([], ids);
 }
 
 /** Delete a folder and rewrite the todos inside (moving them to 未分類) in one transaction. */
@@ -132,10 +130,7 @@ export function replaceAll({ todos, folders }: StoredData): Promise<void> {
 
 /** Delete every todo and folder (メニューの「すべてのデータを削除」). */
 export function clearAll(): Promise<void> {
-  return write((stores) => {
-    stores.todos.clear();
-    stores.folders.clear();
-  });
+  return replaceAll({ todos: [], folders: [] });
 }
 
 /** Close and forget the open connection. The next call opens it again. */

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { clearSettings, reloadPage, setResetting } from '~/lib/app-reset';
+import { useCallback, useMemo } from 'react';
+import { EMPTY_DATA, useStoredData } from '~/hooks/use-stored-data';
+import { getChangedItems } from '~/lib/changed-items';
 import { mergeData } from '~/lib/export-import';
 import {
   type FolderDropPosition,
@@ -7,20 +8,17 @@ import {
   moveFolder as moveFolderInTree,
   wouldCreateCycle,
 } from '~/lib/folder-tree';
-import { t } from '~/lib/i18n';
 import {
   clearAll,
-  deleteDatabase,
   deleteFolders,
   deleteTodos,
-  getAll,
   putAll,
   putAndDeleteTodos,
   putTodos,
   replaceAll,
   type StoredData,
 } from '~/lib/todo-db';
-import { compareCustomOrder, type DropPosition, reorderTodos } from '~/lib/todo-order';
+import { appendTodo, type DropPosition, reorderTodos } from '~/lib/todo-order';
 import { createFolder, type Folder, type FolderInput, updateFolder } from '~/types/folder';
 import {
   createNextOccurrence,
@@ -32,15 +30,11 @@ import {
   patchTodo,
   restoreTodoFromTrash,
   setTodoStatus,
-  shouldPurge,
   type Todo,
   type TodoInput,
   type TodoStatus,
   updateTodo,
 } from '~/types/todo';
-
-// Reload when another tab in the same browser makes changes
-const CHANNEL_NAME = 'todo-changes';
 
 export type ImportMode = 'replace' | 'merge';
 
@@ -102,100 +96,12 @@ export interface UseTodos {
   resetApp: () => Promise<void>;
 }
 
-const EMPTY: StoredData = { todos: [], folders: [] };
-
-/**
- * Append a new task to the end of the list. If the custom order is in use, renumber the current order
- * from 0 before giving it the last number. Also returns the tasks that need saving again (including the new one).
- */
-function appendTodo(current: readonly Todo[], todo: Todo): { next: Todo[]; changed: Todo[] } {
-  let normalized: readonly Todo[] = current;
-  let added = todo;
-  if (current.some((item) => item.customOrder !== null)) {
-    const ranks = new Map(
-      [...current].sort(compareCustomOrder).map((item, index) => [item.id, index]),
-    );
-    normalized = current.map((item) =>
-      item.customOrder === ranks.get(item.id)
-        ? item
-        : { ...item, customOrder: ranks.get(item.id) ?? 0, updatedAt: todo.createdAt },
-    );
-    added = { ...todo, customOrder: current.length };
-  }
-  const changed = normalized.filter((item, index) => item !== current[index]);
-  return { next: [...normalized, added], changed: [...changed, added] };
-}
-
 export function useTodos(): UseTodos {
-  const [data, setData] = useState<StoredData>(EMPTY);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  // So that async work always reads the latest data
-  const dataRef = useRef<StoredData>(EMPTY);
-  const channelRef = useRef<BroadcastChannel | null>(null);
-
-  const apply = useCallback((next: StoredData) => {
-    dataRef.current = next;
-    setData(next);
-  }, []);
-
-  const reload = useCallback(async () => {
-    try {
-      const loaded = await getAll();
-      // Delete forever, on open, tasks whose time in the trash has expired
-      const expired = loaded.todos.filter((todo) => shouldPurge(todo)).map((todo) => todo.id);
-      if (expired.length > 0) {
-        const ids = new Set(expired);
-        loaded.todos = loaded.todos.filter((todo) => !ids.has(todo.id));
-        // Show the loaded data even if deletion fails (retry the next time the app opens)
-        void deleteTodos(expired).catch(() => {});
-      }
-      apply(loaded);
-      setError(null);
-    } catch {
-      setError(
-        t('データを読み込めませんでした。ブラウザの設定で保存が許可されているか確認してください。'),
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apply]);
-
-  useEffect(() => {
-    void reload();
-    // Request persistence so the browser does not clear storage on its own (behavior is the same if refused)
-    void navigator.storage?.persist?.().catch(() => {});
-
-    if (typeof BroadcastChannel === 'undefined') return;
-    const channel = new BroadcastChannel(CHANNEL_NAME);
-    // After another tab resets the app, reopen with the reset settings as well as the data
-    channel.onmessage = (event) => (event.data === 'reset' ? reloadPage() : void reload());
-    channelRef.current = channel;
-    return () => {
-      channel.close();
-      channelRef.current = null;
-    };
-  }, [reload]);
-
-  /** Update the UI first, then save. If saving fails, revert to the DB contents. */
-  const commit = useCallback(
-    async (next: StoredData, persist: () => Promise<void>) => {
-      apply(next);
-      try {
-        await persist();
-        setError(null);
-        channelRef.current?.postMessage('changed');
-      } catch {
-        setError(t('保存できませんでした。もう一度お試しください。'));
-        await reload();
-      }
-    },
-    [apply, reload],
-  );
+  const { data, dataRef, isLoading, error, commit, resetApp } = useStoredData();
 
   const setTodos = useCallback(
     (todos: Todo[], persist: () => Promise<void>) => commit({ ...dataRef.current, todos }, persist),
-    [commit],
+    [commit, dataRef],
   );
 
   const addTodo = useCallback(
@@ -203,7 +109,7 @@ export function useTodos(): UseTodos {
       const { next, changed } = appendTodo(dataRef.current.todos, createTodo(input));
       await setTodos(next, () => putTodos(changed));
     },
-    [setTodos],
+    [setTodos, dataRef],
   );
 
   /** Rewrite and save the given tasks together. Unchanged ones are not saved. */
@@ -221,7 +127,7 @@ export function useTodos(): UseTodos {
       await setTodos(next, () => putTodos(changed));
       return changed.length;
     },
-    [setTodos],
+    [setTodos, dataRef],
   );
 
   const replaceOne = useCallback(
@@ -257,7 +163,7 @@ export function useTodos(): UseTodos {
       await setTodos(next, () => putTodos(saved));
       return next.at(-1) ?? null;
     },
-    [replaceOne, setTodos],
+    [replaceOne, setTodos, dataRef],
   );
 
   const undoRepeat = useCallback(
@@ -282,7 +188,7 @@ export function useTodos(): UseTodos {
         () => putAndDeleteTodos(restored ? [restored] : [], hasNext ? [nextId] : []),
       );
     },
-    [setTodos],
+    [setTodos, dataRef],
   );
 
   const changeTitle = useCallback(
@@ -348,23 +254,23 @@ export function useTodos(): UseTodos {
         () => deleteTodos([...targets]),
       );
     },
-    [setTodos],
+    [setTodos, dataRef],
   );
 
   const emptyTrash = useCallback(
     () => deleteTodosForever(dataRef.current.todos.filter(isTrashed).map((todo) => todo.id)),
-    [deleteTodosForever],
+    [deleteTodosForever, dataRef],
   );
 
   const reorderTodo = useCallback(
     async (id: string, targetId: string, position: DropPosition, visibleIds: readonly string[]) => {
       const current = dataRef.current.todos;
       const next = reorderTodos(current, visibleIds, id, targetId, position);
-      const changed = next.filter((todo, index) => todo !== current[index]);
+      const changed = getChangedItems(current, next);
       if (changed.length === 0) return;
       await setTodos(next, () => putTodos(changed));
     },
-    [setTodos],
+    [setTodos, dataRef],
   );
 
   const removeCompleted = useCallback(
@@ -378,7 +284,7 @@ export function useTodos(): UseTodos {
       await replaceMany(ids, (todo) => moveTodoToTrash(todo));
       return ids;
     },
-    [replaceMany],
+    [replaceMany, dataRef],
   );
 
   const addFolder = useCallback(
@@ -389,7 +295,7 @@ export function useTodos(): UseTodos {
       );
       return folder;
     },
-    [commit],
+    [commit, dataRef],
   );
 
   const editFolder = useCallback(
@@ -407,18 +313,18 @@ export function useTodos(): UseTodos {
         () => putAll({ folders: [updated] }),
       );
     },
-    [commit],
+    [commit, dataRef],
   );
 
   const moveFolder = useCallback(
     async (id: string, targetId: string | null, position: FolderDropPosition) => {
       const current = dataRef.current.folders;
       const next = moveFolderInTree(current, id, targetId, position);
-      const changed = next.filter((folder, index) => folder !== current[index]);
+      const changed = getChangedItems(current, next);
       if (changed.length === 0) return;
       await commit({ ...dataRef.current, folders: next }, () => putAll({ folders: changed }));
     },
-    [commit],
+    [commit, dataRef],
   );
 
   const removeFolder = useCallback(
@@ -438,7 +344,7 @@ export function useTodos(): UseTodos {
         () => deleteFolders([...ids], moved),
       );
     },
-    [commit],
+    [commit, dataRef],
   );
 
   const importData = useCallback(
@@ -450,25 +356,10 @@ export function useTodos(): UseTodos {
         await commit(merged, () => putAll(merged));
       }
     },
-    [commit],
+    [commit, dataRef],
   );
 
-  const clearAllData = useCallback(() => commit(EMPTY, clearAll), [commit]);
-
-  const resetApp = useCallback(async () => {
-    setResetting(true);
-    try {
-      await deleteDatabase();
-    } catch {
-      setResetting(false);
-      setError(t('初期化できませんでした。もう一度お試しください。'));
-      await reload();
-      return;
-    }
-    clearSettings();
-    channelRef.current?.postMessage('reset');
-    reloadPage();
-  }, [reload]);
+  const clearAllData = useCallback(() => commit(EMPTY_DATA, clearAll), [commit]);
 
   const todos = useMemo(() => data.todos.filter((todo) => !isTrashed(todo)), [data.todos]);
   const trash = useMemo(() => data.todos.filter(isTrashed), [data.todos]);

@@ -104,6 +104,15 @@ export function wouldCreateCycle(
   return newParentId !== null && getSubtreeIds(folders, folderId).has(newParentId);
 }
 
+/** The parent a dropped folder gets. A null target means the top level. */
+export function getDropParentId(
+  target: Folder | null,
+  position: FolderDropPosition,
+): string | null {
+  if (target === null) return null;
+  return position === 'inside' ? target.id : target.parentId;
+}
+
 /**
  * Move a folder next to the target folder or into it. A null targetId moves it to the end of the top level.
  * The siblings at the destination are numbered again from 0, and only folders whose parent or order changed are rewritten.
@@ -119,7 +128,7 @@ export function moveFolder(
   const moved = folders.find((folder) => folder.id === movedId);
   const target = targetId === null ? null : folders.find((folder) => folder.id === targetId);
   if (!moved || target === undefined || targetId === movedId) return [...folders];
-  const parentId = target === null ? null : position === 'inside' ? target.id : target.parentId;
+  const parentId = getDropParentId(target, position);
   if (wouldCreateCycle(folders, movedId, parentId)) return [...folders];
 
   const siblings = folders

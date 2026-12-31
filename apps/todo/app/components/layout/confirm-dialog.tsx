@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { useBackdropClick } from '~/hooks/use-backdrop-click';
 import { t } from '~/lib/i18n';
 import { dangerPrimaryButtonClass, secondaryButtonClass } from '~/lib/styles';
 
@@ -32,8 +33,7 @@ export function ConfirmDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const detailsId = useId();
-  // Do not cancel when pressed inside and released on the backdrop (e.g. while selecting text)
-  const pressedBackdrop = useRef(false);
+  const backdropProps = useBackdropClick<HTMLDialogElement>((dialog) => dialog.close('cancel'));
 
   useEffect(() => {
     const dialog = ref.current;
@@ -41,8 +41,6 @@ export function ConfirmDialog({
   }, []);
 
   return (
-    // Escape also cancels, so a backdrop click is treated as a mouse shortcut
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the dialog natively
     <dialog
       ref={ref}
       aria-labelledby={titleId}
@@ -53,15 +51,7 @@ export function ConfirmDialog({
         if (event.currentTarget.returnValue === 'confirm') onConfirm();
         onClose();
       }}
-      onPointerDown={(event) => {
-        pressedBackdrop.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        if (pressedBackdrop.current && event.target === event.currentTarget) {
-          event.currentTarget.close('cancel');
-        }
-        pressedBackdrop.current = false;
-      }}
+      {...backdropProps}
     >
       <form method="dialog" className="p-5">
         <h2 id={titleId} className="text-lg font-bold break-words">

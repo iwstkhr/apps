@@ -1,7 +1,9 @@
-import { type Ref, useId, useRef } from 'react';
+import { type Ref, useId } from 'react';
+import { useBackdropClick } from '~/hooks/use-backdrop-click';
 import { useTheme } from '~/hooks/use-theme';
+import { cn } from '~/lib/cn';
 import { t } from '~/lib/i18n';
-import { secondaryButtonClass } from '~/lib/styles';
+import { radioCardClass, secondaryButtonClass } from '~/lib/styles';
 import { APPEARANCES, THEMES } from '~/lib/themes';
 
 /**
@@ -12,25 +14,14 @@ import { APPEARANCES, THEMES } from '~/lib/themes';
 export function ThemeDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
   const { theme, setTheme, appearance, setAppearance } = useTheme();
   const titleId = useId();
-  // Do not close when pressed inside and released on the backdrop (e.g. while selecting text)
-  const pressedBackdrop = useRef(false);
+  const backdropProps = useBackdropClick<HTMLDialogElement>((dialog) => dialog.close());
 
   return (
-    // Escape also closes it, so a backdrop click is treated as a mouse shortcut
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the dialog natively
     <dialog
       ref={ref}
       aria-labelledby={titleId}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-white text-slate-900 shadow-xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
-      onPointerDown={(event) => {
-        pressedBackdrop.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        if (pressedBackdrop.current && event.target === event.currentTarget) {
-          event.currentTarget.close();
-        }
-        pressedBackdrop.current = false;
-      }}
+      {...backdropProps}
     >
       <div className="p-5">
         <h2 id={titleId} className="text-lg font-bold">
@@ -48,7 +39,7 @@ export function ThemeDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
                 className="peer sr-only"
                 aria-label={t(preset.label)}
               />
-              <span className="flex flex-col gap-2 rounded-md border border-slate-300 p-3 text-sm peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-blue-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-500 dark:border-slate-700 dark:peer-checked:bg-blue-950">
+              <span className={cn(radioCardClass, 'flex flex-col gap-2 p-3 text-sm')}>
                 <span className="flex overflow-hidden rounded" aria-hidden="true">
                   {preset.colors.map((color) => (
                     <span key={color} className="h-6 flex-1" style={{ backgroundColor: color }} />
@@ -72,7 +63,7 @@ export function ThemeDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
                   className="peer sr-only"
                   aria-label={t(mode.label)}
                 />
-                <span className="block rounded-md border border-slate-300 p-2 text-center text-sm peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-blue-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-500 dark:border-slate-700 dark:peer-checked:bg-blue-950">
+                <span className={cn(radioCardClass, 'block p-2 text-center text-sm')}>
                   {t(mode.label)}
                 </span>
               </label>

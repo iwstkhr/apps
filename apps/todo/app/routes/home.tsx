@@ -2,9 +2,10 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'r
 import { ImportDialog } from '~/components/data/import-dialog';
 import { FolderDialog } from '~/components/folder/folder-dialog';
 import { FolderSidebar } from '~/components/folder/folder-sidebar';
+import { AppFooter } from '~/components/layout/app-footer';
 import { AppHeader } from '~/components/layout/app-header';
-import { type Confirmation, ConfirmDialog } from '~/components/layout/confirm-dialog';
-import { type Notice, NoticeBar } from '~/components/layout/notice-bar';
+import { ConfirmDialog } from '~/components/layout/confirm-dialog';
+import { NoticeBar } from '~/components/layout/notice-bar';
 import { SidebarPanel } from '~/components/layout/sidebar-panel';
 import { SidebarResizer } from '~/components/layout/sidebar-resizer';
 import { StatusTabs } from '~/components/todo/status-tabs';
@@ -13,30 +14,16 @@ import { TodoList } from '~/components/todo/todo-list';
 import { TodoToolbar } from '~/components/todo/todo-toolbar';
 import { TrashList } from '~/components/todo/trash-list';
 import { ViewHeading } from '~/components/todo/view-heading';
-import { type ImportMode, useTodos } from '~/hooks/use-todos';
+import { useDataActions } from '~/hooks/use-data-actions';
+import { useFeedback } from '~/hooks/use-feedback';
+import { useFolderActions } from '~/hooks/use-folder-actions';
+import { useTodoActions } from '~/hooks/use-todo-actions';
+import { useTodoView } from '~/hooks/use-todo-view';
+import { useTodos } from '~/hooks/use-todos';
 import { SIDEBAR_WIDTH, type SidebarSelection, useViewState } from '~/hooks/use-view-state';
-import { downloadExport, ImportError, type ParsedImport, parseImport } from '~/lib/export-import';
-import {
-  countOpenByFolder,
-  type FolderDropPosition,
-  filterByFolder,
-  formatFolderPath,
-  getSubtreeIds,
-  isBuiltInSelection,
-  wouldCreateCycle,
-} from '~/lib/folder-tree';
 import { APP_DESCRIPTION, applyLanguage, appTitle, t, useLanguage } from '~/lib/i18n';
 import { secondaryButtonClass } from '~/lib/styles';
-import {
-  applyFilters,
-  collectTags,
-  countByStatus,
-  countOpenByPriority,
-  DEFAULT_FILTERS,
-  type TodoFilters,
-} from '~/lib/todo-filters';
-import type { Folder, FolderInput } from '~/types/folder';
-import { getDueStatus, type Todo, type TodoStatus, toLocalDateString } from '~/types/todo';
+import { DEFAULT_FILTERS, type TodoFilters } from '~/lib/todo-filters';
 import type { Route } from './+types/home';
 
 export function meta(_args: Route.MetaArgs) {
@@ -50,341 +37,57 @@ export function meta(_args: Route.MetaArgs) {
   ];
 }
 
-interface PendingImport extends ParsedImport {
-  fileName: string;
-}
-
-type FolderDialogState =
-  { mode: 'create'; parentId: string | null } | { mode: 'edit'; folder: Folder };
-
 export default function Home() {
   // Re-render the whole page when the language changes (each component renders text in the current language with t())
   const language = useLanguage();
   useEffect(() => applyLanguage(language), [language]);
-  const {
+
+  const store = useTodos();
+  const { todos, trash, allTodos, folders, isLoading, error } = store;
+  const viewState = useViewState();
+  const { selectedPriority, sidebarWidth, sort } = viewState;
+  // The sort order is remembered with the view state, and the other filters are not
+  const [unsortedFilters, setFilters] = useState<TodoFilters>(DEFAULT_FILTERS);
+  const filters = useMemo(() => ({ ...unsortedFilters, sort }), [unsortedFilters, sort]);
+  const view = useTodoView({
     todos,
-    trash,
-    allTodos,
     folders,
-    isLoading,
-    error,
-    addTodo,
-    editTodo,
-    changeStatus,
-    undoRepeat,
-    changeTitle,
-    changeMemo,
-    changePriority,
-    changeDueDate,
-    removeTag,
-    moveTodo,
-    reorderTodo,
-    removeTodo,
-    removeCompleted,
-    restoreTodos,
-    deleteTodosForever,
-    emptyTrash,
-    addFolder,
-    editFolder,
-    moveFolder,
-    removeFolder,
-    importData,
-    clearAllData,
-    resetApp,
-  } = useTodos();
-  const [filters, setFilters] = useState<TodoFilters>(DEFAULT_FILTERS);
-  const {
     selectedPriority,
-    setSelectedPriority,
-    selectedFolder,
-    setSelectedFolder,
-    collapsedFolders,
-    setCollapsedFolders,
-    sidebarWidth,
-    setSidebarWidth,
-    sort,
-    setSort,
-  } = useViewState();
+    selectedFolder: viewState.selectedFolder,
+    filters,
+  });
+  const { selection, activeFolder, tags, visibleTodos } = view;
+
   const [showFolders, setShowFolders] = useState(false);
   const closeMenu = useCallback(() => setShowFolders(false), []);
-  const [folderDialog, setFolderDialog] = useState<FolderDialogState | null>(null);
-  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
-  // Confirmation shown before irreversible actions
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const closeConfirmation = useCallback(() => setConfirmation(null), []);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const showInfo = (text: string, undo?: () => void) => setNotice({ kind: 'info', text, undo });
-
-  // When the selected folder is deleted (including from another tab), return to すべて
-  const selection =
-    selectedFolder === null ||
-    isBuiltInSelection(selectedFolder) ||
-    folders.some((folder) => folder.id === selectedFolder)
-      ? selectedFolder
-      : 'all';
-  const isTrash = selectedPriority === null && selection === 'trash';
-  // The folder being viewed. undefined in the other views (すべて, 未分類, ゴミ箱, 期限切れ, and priorities)
-  const activeFolder =
-    selectedPriority === null && selection !== null && !isBuiltInSelection(selection)
-      ? folders.find((folder) => folder.id === selection)
-      : undefined;
-
-  const today = toLocalDateString(new Date());
-  const tags = useMemo(() => collectTags(todos), [todos]);
-  const openCounts = useMemo(() => countOpenByFolder(todos, folders), [todos, folders]);
-  const overdueTodos = useMemo(
-    () => todos.filter((todo) => getDueStatus(todo, today) === 'overdue'),
-    [todos, today],
-  );
-  const priorityCounts = useMemo(() => countOpenByPriority(todos), [todos]);
-  const folderTodos = useMemo(() => {
-    if (selectedPriority !== null)
-      return todos.filter((todo) => todo.priority === selectedPriority);
-    if (selection === null) return overdueTodos;
-    return filterByFolder(todos, folders, selection);
-  }, [todos, folders, selection, selectedPriority, overdueTodos]);
-  const visibleTodos = useMemo(
-    () => applyFilters(folderTodos, { ...filters, sort }),
-    [folderTodos, filters, sort],
-  );
-  const counts = useMemo(() => countByStatus(folderTodos), [folderTodos]);
-  const doneCount = counts.done;
-
   const selectFolder = (next: SidebarSelection) => {
-    setSelectedPriority(null);
-    setSelectedFolder(next);
-    setShowFolders(false);
+    viewState.selectFolder(next);
+    closeMenu();
   };
 
-  const toggleCollapsed = useCallback(
-    (id: string) =>
-      setCollapsedFolders((current) => {
-        const next = new Set(current);
-        if (!next.delete(id)) next.add(id);
-        return next;
-      }),
-    [setCollapsedFolders],
-  );
-
-  const expandFolder = (id: string) =>
-    setCollapsedFolders((current) => {
-      const next = new Set(current);
-      next.delete(id);
-      return next;
-    });
-
-  const handleDropTodo = async (todoId: string, folderId: string | null) => {
-    const todo = todos.find((todo) => todo.id === todoId);
-    if (!todo || todo.folderId === folderId) return;
-    await moveTodo(todoId, folderId);
-    const destination = folderId === null ? t('未分類') : formatFolderPath(folders, folderId);
-    showInfo(t('「{0}」を「{1}」に移動しました。', [todo.title, destination]));
-  };
-
-  const handleMoveFolder = async (
-    folderId: string,
-    targetId: string | null,
-    position: FolderDropPosition,
-  ) => {
-    const folder = folders.find((f) => f.id === folderId);
-    const target = targetId === null ? null : folders.find((f) => f.id === targetId);
-    if (!folder || target === undefined) return;
-    const parentId = target === null ? null : position === 'inside' ? target.id : target.parentId;
-    // A folder cannot go under itself or its descendants (moveFolder ignores it, and nothing is announced)
-    if (wouldCreateCycle(folders, folderId, parentId)) return;
-    await moveFolder(folderId, targetId, position);
-    // Reordering among the same siblings is visible as it is, so only a move to another parent is announced
-    if (parentId === folder.parentId) return;
-    // Expand the new parent so the moved folder stays visible
-    if (parentId !== null) expandFolder(parentId);
-    const destination = parentId === null ? t('最上位') : formatFolderPath(folders, parentId);
-    showInfo(t('「{0}」を「{1}」に移動しました。', [folder.name, destination]));
-  };
-
-  const handleFolderSubmit = async (input: FolderInput) => {
-    if (!folderDialog) return;
-    setFolderDialog(null);
-    if (folderDialog.mode === 'edit') {
-      await editFolder(folderDialog.folder.id, input);
-      return;
-    }
-    const folder = await addFolder(input);
-    // Expand the parent first so the created folder is visible, then select it
-    if (input.parentId !== null) expandFolder(input.parentId);
-    selectFolder(folder.id);
-  };
-
-  const handleRemoveFolder = (folder: Folder) => {
-    const ids = getSubtreeIds(folders, folder.id);
-    const subfolderCount = ids.size - 1;
-    const todoCount = todos.filter(
-      (todo) => todo.folderId !== null && ids.has(todo.folderId),
-    ).length;
-    const details: string[] = [];
-    if (subfolderCount > 0)
-      details.push(t('中のフォルダ {0} 件も削除されます。', [subfolderCount]));
-    if (todoCount > 0) details.push(t('中の TODO {0} 件は未分類に移ります。', [todoCount]));
-    setConfirmation({
-      title: t('フォルダ「{0}」を削除しますか？', [folder.name]),
-      details,
-      confirmLabel: t('削除'),
-      onConfirm: () => void removeFolder(folder.id),
-    });
-  };
-
-  const handleImportFile = async (file: File) => {
-    try {
-      const parsed = parseImport(await file.text());
-      setPendingImport({ ...parsed, fileName: file.name });
-      setNotice(null);
-    } catch (e) {
-      setNotice({
-        kind: 'error',
-        text: e instanceof ImportError ? e.message : t('ファイルを読み込めませんでした。'),
-      });
-    }
-  };
-
-  const handleImportConfirm = async (mode: ImportMode) => {
-    if (!pendingImport) return;
-    const { todos: importedTodos, folders: importedFolders } = pendingImport;
-    setPendingImport(null);
-    await importData({ todos: importedTodos, folders: importedFolders }, mode);
-    showInfo(
-      t('TODO {0} 件とフォルダ {1} 件をインポートしました。', [
-        importedTodos.length,
-        importedFolders.length,
-      ]),
-    );
-  };
-
-  const cancelImport = useCallback(() => setPendingImport(null), []);
-  const cancelFolderDialog = useCallback(() => setFolderDialog(null), []);
-
-  // Completing a repeating task creates the next occurrence, which the notification's 「元に戻す」 can undo
-  const handleStatusChange = async (id: string, status: TodoStatus) => {
-    const previous = todos.find((todo) => todo.id === id);
-    const created = await changeStatus(id, status);
-    if (!previous || !created?.dueDate) return;
-    showInfo(
-      t('「{0}」の次の回を {1} に追加しました。', [
-        created.title,
-        created.dueDate.replaceAll('-', '/'),
-      ]),
-      () => {
-        void undoRepeat(previous, created.id);
-        showInfo(t('「{0}」を元に戻しました。', [previous.title]));
-      },
-    );
-  };
-
-  // Move to the trash without confirmation; the notification's 「元に戻す」 can undo it
-  const handleRemove = async (id: string) => {
-    const todo = todos.find((todo) => todo.id === id);
-    if (!todo) return;
-    await removeTodo(id);
-    showInfo(
-      t('「{0}」をゴミ箱に移動しました。', [todo.title]),
-      () => void handleRestore([id], todo.title),
-    );
-  };
-
-  const handleRemoveCompleted = async () => {
-    // As the button's count says, move only the completed tasks in the folder being viewed
-    const ids = await removeCompleted(folderTodos.map((todo) => todo.id));
-    if (ids.length === 0) return;
-    showInfo(
-      t('完了済みの {0} 件をゴミ箱に移動しました。', [ids.length]),
-      () => void handleRestore(ids),
-    );
-  };
-
-  /** The notification names the task when title is given, and shows the count otherwise */
-  const handleRestore = async (ids: readonly string[], title?: string) => {
-    const count = await restoreTodos(ids);
-    // Say nothing when 「元に戻す」 is pressed on an old notification after deleting forever or after already restoring
-    if (count === 0) return setNotice(null);
-    showInfo(
-      title === undefined
-        ? t('{0} 件を元に戻しました。', [count])
-        : t('「{0}」を元に戻しました。', [title]),
-    );
-  };
-
-  // Deleting forever cannot be undone, so this one asks for confirmation
-  const handleDeleteForever = (todo: Todo) => {
-    setConfirmation({
-      title: t('「{0}」を完全に削除しますか？', [todo.title]),
-      details: [t('この操作は元に戻せません。')],
-      confirmLabel: t('完全に削除'),
-      onConfirm: () => void deleteTodosForever([todo.id]),
-    });
-  };
-
-  const handleEmptyTrash = () => {
-    setConfirmation({
-      title: t('ゴミ箱の {0} 件を完全に削除しますか？', [trash.length]),
-      details: [t('この操作は元に戻せません。')],
-      confirmLabel: t('空にする'),
-      onConfirm: () => void emptyTrash(),
-    });
-  };
-
-  // Deletes every todo (including the trash) and folder; settings such as language and theme are kept
-  const handleClearAll = () => {
-    setConfirmation({
-      title: t('すべてのデータを削除しますか？'),
-      details: [
-        t('TODO {0} 件（ゴミ箱を含む）とフォルダ {1} 件が削除されます。', [
-          allTodos.length,
-          folders.length,
-        ]),
-        t('この操作は元に戻せません。必要なら先にエクスポートしてください。'),
-      ],
-      confirmLabel: t('すべて削除'),
-      onConfirm: () =>
-        void clearAllData().then(() => {
-          setSelectedPriority(null);
-          setSelectedFolder('all');
-          showInfo(t('すべてのデータを削除しました。'));
-        }),
-    });
-  };
-
-  // Returns to the first visit: data and settings are deleted and the page reloads with the samples
-  const handleResetApp = () => {
-    setConfirmation({
-      title: t('アプリを初期化しますか？'),
-      details: [
-        t(
-          'TODO とフォルダ、言語・テーマ・表示の設定がすべて削除され、最初に開いたときの状態（サンプル入り）に戻ります。',
-        ),
-        t('この操作は元に戻せません。必要なら先にエクスポートしてください。'),
-      ],
-      confirmLabel: t('初期化'),
-      onConfirm: () => void resetApp(),
-    });
-  };
-
-  const isFiltered =
-    filters.keyword.trim() !== '' || filters.status !== 'all' || filters.tag !== null;
-  const emptyMessage = isFiltered
-    ? t('条件に合う TODO はありません。')
-    : todos.length === 0
-      ? t('TODO はまだありません。上のフォームから追加してください。')
-      : t('ここに TODO はありません。');
+  const feedback = useFeedback();
+  const { notice, confirmation } = feedback;
+  const todoActions = useTodoActions(store, feedback);
+  const folderActions = useFolderActions(store, feedback, {
+    expandFolder: viewState.expandFolder,
+    selectFolder,
+  });
+  const folderDialog = folderActions.dialog;
+  const dataActions = useDataActions(store, feedback, {
+    onCleared: () => viewState.selectFolder('all'),
+  });
+  const { pendingImport } = dataActions;
 
   return (
     <div className="flex min-h-svh flex-col">
       <AppHeader
         menuOpen={showFolders}
         onOpenMenu={() => setShowFolders(true)}
-        // Also export tasks in the trash (so they can be restored with deletedAt)
-        onExport={() => downloadExport({ todos: allTodos, folders })}
-        onImportFile={handleImportFile}
-        exportDisabled={allTodos.length === 0 && folders.length === 0}
-        onClearAll={handleClearAll}
-        onResetApp={handleResetApp}
+        onExport={dataActions.exportData}
+        onImportFile={dataActions.readImportFile}
+        exportDisabled={dataActions.isEmpty}
+        onClearAll={dataActions.clearAll}
+        onResetApp={dataActions.resetApp}
       />
 
       <div
@@ -400,35 +103,34 @@ export default function Home() {
           <SidebarPanel open={showFolders} onClose={closeMenu}>
             <FolderSidebar
               folders={folders}
-              openCounts={openCounts}
-              overdueCount={overdueTodos.length}
+              openCounts={view.openCounts}
+              overdueCount={view.overdueCount}
               selectedPriority={selectedPriority}
-              priorityCounts={priorityCounts}
+              priorityCounts={view.priorityCounts}
               onSelectPriority={(priority) => {
-                setSelectedFolder('all');
-                setSelectedPriority(priority);
+                viewState.selectPriority(priority);
                 closeMenu();
               }}
               selection={selection}
               onSelect={selectFolder}
-              collapsed={collapsedFolders}
-              onToggleCollapsed={toggleCollapsed}
+              collapsed={viewState.collapsedFolders}
+              onToggleCollapsed={viewState.toggleCollapsed}
               onAdd={(parentId) => {
                 closeMenu();
-                setFolderDialog({ mode: 'create', parentId });
+                folderActions.openCreateDialog(parentId);
               }}
               onEdit={(folder) => {
                 closeMenu();
-                setFolderDialog({ mode: 'edit', folder });
+                folderActions.openEditDialog(folder);
               }}
-              onRemove={handleRemoveFolder}
-              onDropTodo={handleDropTodo}
-              onMoveFolder={handleMoveFolder}
+              onRemove={folderActions.remove}
+              onDropTodo={todoActions.moveToFolder}
+              onMoveFolder={folderActions.move}
               trashCount={trash.length}
-              onDropTodoToTrash={handleRemove}
+              onDropTodoToTrash={todoActions.remove}
               onEmptyTrash={() => {
                 closeMenu();
-                handleEmptyTrash();
+                todoActions.emptyTrash();
               }}
             />
           </SidebarPanel>
@@ -437,7 +139,7 @@ export default function Home() {
             min={SIDEBAR_WIDTH.min}
             max={SIDEBAR_WIDTH.max}
             defaultWidth={SIDEBAR_WIDTH.default}
-            onChange={setSidebarWidth}
+            onChange={viewState.setSidebarWidth}
             controls="folder-sidebar"
           />
         </aside>
@@ -449,7 +151,7 @@ export default function Home() {
             {error ? (
               <NoticeBar notice={{ kind: 'error', text: error }} />
             ) : (
-              notice && <NoticeBar notice={notice} onClose={() => setNotice(null)} />
+              notice && <NoticeBar notice={notice} onClose={feedback.clearNotice} />
             )}
 
             <ViewHeading
@@ -457,17 +159,17 @@ export default function Home() {
               selection={selection}
               folders={folders}
               activeFolder={activeFolder}
-              onEditFolder={(folder) => setFolderDialog({ mode: 'edit', folder })}
+              onEditFolder={folderActions.openEditDialog}
             />
 
-            {isTrash ? (
+            {view.isTrash ? (
               <TrashList
                 todos={trash}
                 folders={folders}
                 now={new Date()}
-                onRestore={(todo) => void handleRestore([todo.id], todo.title)}
-                onDeleteForever={handleDeleteForever}
-                onEmpty={handleEmptyTrash}
+                onRestore={(todo) => void todoActions.restore([todo.id], todo.title)}
+                onDeleteForever={todoActions.deleteForever}
+                onEmpty={todoActions.emptyTrash}
               />
             ) : (
               <>
@@ -481,15 +183,15 @@ export default function Home() {
                     tagSuggestions={tags}
                     folders={folders}
                     defaultFolderId={activeFolder?.id ?? null}
-                    onSubmit={addTodo}
+                    onSubmit={store.addTodo}
                   />
                 </section>
 
                 <TodoToolbar
-                  filters={{ ...filters, sort }}
+                  filters={filters}
                   onChange={(next) => {
                     setFilters(next);
-                    setSort(next.sort);
+                    viewState.setSort(next.sort);
                   }}
                   tags={tags}
                 />
@@ -497,7 +199,7 @@ export default function Home() {
                 {/* It switches how the list is shown, so it sits right above the list, away from the add form */}
                 <StatusTabs
                   value={filters.status}
-                  counts={counts}
+                  counts={view.statusCounts}
                   onChange={(status) => setFilters((current) => ({ ...current, status }))}
                 />
 
@@ -510,13 +212,13 @@ export default function Home() {
                     todos={visibleTodos}
                     folders={folders}
                     folderSelection={selection ?? 'all'}
-                    today={today}
+                    today={view.today}
                     tagSuggestions={tags}
-                    emptyMessage={emptyMessage}
+                    emptyMessage={view.emptyMessage}
                     onReorder={
                       sort === 'custom'
                         ? (id, targetId, position) =>
-                            void reorderTodo(
+                            void store.reorderTodo(
                               id,
                               targetId,
                               position,
@@ -524,45 +226,34 @@ export default function Home() {
                             )
                         : undefined
                     }
-                    onTitleChange={changeTitle}
-                    onMemoChange={changeMemo}
-                    onPriorityChange={changePriority}
-                    onDueDateChange={changeDueDate}
-                    onStatusChange={handleStatusChange}
-                    onEdit={editTodo}
-                    onRemove={handleRemove}
-                    onRemoveTag={removeTag}
+                    onTitleChange={store.changeTitle}
+                    onMemoChange={store.changeMemo}
+                    onPriorityChange={store.changePriority}
+                    onDueDateChange={store.changeDueDate}
+                    onStatusChange={todoActions.changeStatus}
+                    onEdit={store.editTodo}
+                    onRemove={todoActions.remove}
+                    onRemoveTag={store.removeTag}
                     onTagClick={(tag) => setFilters((current) => ({ ...current, tag }))}
                   />
                 )}
 
-                {doneCount > 0 && (
+                {view.statusCounts.done > 0 && (
                   <div className="flex justify-end">
                     <button
                       type="button"
                       className={secondaryButtonClass}
-                      onClick={() => void handleRemoveCompleted()}
+                      // As the button's count says, move only the completed tasks in the view being shown
+                      onClick={() => void todoActions.removeCompleted(view.viewTodos)}
                     >
-                      {t('完了済みをゴミ箱に移動 ({0})', [doneCount])}
+                      {t('完了済みをゴミ箱に移動 ({0})', [view.statusCounts.done])}
                     </button>
                   </div>
                 )}
               </>
             )}
           </main>
-          <footer className="text-xs text-slate-500 dark:text-slate-400">
-            <p>
-              {t(
-                'データはこのブラウザの中 (IndexedDB) にだけ保存され、サーバーには送信されません。',
-              )}{' '}
-              {t(
-                'ブラウザのデータを削除すると TODO も消えるため、定期的にエクスポートしてバックアップしてください。',
-              )}
-            </p>
-            <p className="mt-4 border-t border-slate-200 pt-4 text-center dark:border-slate-800">
-              © {new Date().getFullYear()} wasabee.dev. All Rights Reserved.
-            </p>
-          </footer>
+          <AppFooter />
         </div>
       </div>
 
@@ -571,8 +262,8 @@ export default function Home() {
           folders={folders}
           folder={folderDialog.mode === 'edit' ? folderDialog.folder : undefined}
           defaultParentId={folderDialog.mode === 'create' ? folderDialog.parentId : null}
-          onSubmit={handleFolderSubmit}
-          onCancel={cancelFolderDialog}
+          onSubmit={folderActions.submit}
+          onCancel={folderActions.closeDialog}
         />
       )}
 
@@ -584,12 +275,12 @@ export default function Home() {
           skipped={pendingImport.skipped}
           currentTodoCount={allTodos.length}
           currentFolderCount={folders.length}
-          onConfirm={handleImportConfirm}
-          onCancel={cancelImport}
+          onConfirm={dataActions.confirmImport}
+          onCancel={dataActions.cancelImport}
         />
       )}
 
-      {confirmation && <ConfirmDialog {...confirmation} onClose={closeConfirmation} />}
+      {confirmation && <ConfirmDialog {...confirmation} onClose={feedback.closeConfirmation} />}
     </div>
   );
 }

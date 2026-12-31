@@ -1,7 +1,9 @@
+import { toLocalDateString } from '~/lib/date';
 import type { Language } from '~/lib/i18n';
 import type { StoredData } from '~/lib/todo-db';
 import type { Folder } from '~/types/folder';
-import { type RepeatFrequency, type Todo, toLocalDateString } from '~/types/todo';
+import { createRepeat, type RepeatFrequency } from '~/types/repeat';
+import type { Todo } from '~/types/todo';
 
 // Sample data added on first open. To show at a glance what the app can do, it covers nested folders, tags,
 // overdue / today / future due dates, every status, and a Markdown memo.
@@ -157,10 +159,7 @@ export function createSampleData(language: Language, now: Date = new Date()): St
       updatedAt: createdAt,
       completedAt: todo.status === 'done' ? createdAt : null,
       deletedAt: null,
-      repeat:
-        todo.repeat && dueDate
-          ? { frequency: todo.repeat, anchorDay: Number(dueDate.slice(8, 10)) }
-          : null,
+      repeat: todo.repeat && dueDate ? createRepeat(todo.repeat, dueDate) : null,
     };
   });
 

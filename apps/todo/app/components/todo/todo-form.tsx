@@ -1,22 +1,22 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { FaPlus } from 'react-icons/fa';
 import { FolderSelect } from '~/components/folder/folder-select';
+import { LabelOptions } from '~/components/todo/label-options';
 import { TagInput } from '~/components/todo/tag-input';
 import { t } from '~/lib/i18n';
 import { handleListEnter } from '~/lib/markdown-list';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '~/lib/styles';
 import type { Folder } from '~/types/folder';
+import { REPEAT_FREQUENCIES, REPEAT_LABELS, type RepeatFrequency } from '~/types/repeat';
 import {
   normalizeTags,
   PRIORITIES,
   PRIORITY_LABELS,
   type Priority,
   parseTagText,
-  REPEAT_FREQUENCIES,
-  REPEAT_LABELS,
-  type RepeatFrequency,
   STATUS_LABELS,
   STATUSES,
+  TITLE_MAX_LENGTH,
   type TodoInput,
   type TodoStatus,
 } from '~/types/todo';
@@ -30,6 +30,16 @@ const EMPTY_INPUT: TodoInput = {
   folderId: null,
   repeat: null,
 };
+
+function LabeledField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: the field is passed as children
+    <label className="flex min-w-0 items-center gap-1.5 text-sm">
+      <span className="shrink-0 text-slate-600 dark:text-slate-400">{label}</span>
+      {children}
+    </label>
+  );
+}
 
 interface TodoFormProps {
   initial?: TodoInput;
@@ -134,7 +144,7 @@ export function TodoForm({
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t(isAdding ? '新しいタスクを入力…' : 'やること')}
             aria-label={t('タイトル')}
-            maxLength={200}
+            maxLength={TITLE_MAX_LENGTH}
             // biome-ignore lint/a11y/noAutofocus: allow typing as soon as editing starts
             autoFocus={Boolean(onCancel)}
           />
@@ -180,41 +190,28 @@ export function TodoForm({
           {/* 2×2 on narrow screens, where the four fields do not fit on one line */}
           <div className={`grid grid-cols-2 gap-2 ${status ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
             {status && (
-              <label className="flex min-w-0 items-center gap-1.5 text-sm">
-                <span className="shrink-0 text-slate-600 dark:text-slate-400">
-                  {t('ステータス')}
-                </span>
+              <LabeledField label={t('ステータス')}>
                 <select
                   className={inputClass}
                   value={status}
                   onChange={(event) => setStatus(event.target.value as TodoStatus)}
                   aria-label={t('ステータス')}
                 >
-                  {STATUSES.map((value) => (
-                    <option key={value} value={value}>
-                      {t(STATUS_LABELS[value])}
-                    </option>
-                  ))}
+                  <LabelOptions values={STATUSES} labels={STATUS_LABELS} />
                 </select>
-              </label>
+              </LabeledField>
             )}
-            <label className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="shrink-0 text-slate-600 dark:text-slate-400">{t('優先度')}</span>
+            <LabeledField label={t('優先度')}>
               <select
                 className={inputClass}
                 value={priority}
                 onChange={(event) => setPriority(event.target.value as Priority)}
                 aria-label={t('優先度')}
               >
-                {PRIORITIES.map((value) => (
-                  <option key={value} value={value}>
-                    {t(PRIORITY_LABELS[value])}
-                  </option>
-                ))}
+                <LabelOptions values={PRIORITIES} labels={PRIORITY_LABELS} />
               </select>
-            </label>
-            <label className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="shrink-0 text-slate-600 dark:text-slate-400">{t('期限')}</span>
+            </LabeledField>
+            <LabeledField label={t('期限')}>
               <input
                 type="date"
                 className={inputClass}
@@ -222,9 +219,8 @@ export function TodoForm({
                 onChange={(event) => setDueDate(event.target.value)}
                 aria-label={t('期限')}
               />
-            </label>
-            <label className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="shrink-0 text-slate-600 dark:text-slate-400">{t('繰り返し')}</span>
+            </LabeledField>
+            <LabeledField label={t('繰り返し')}>
               <select
                 className={inputClass}
                 value={repeat ?? ''}
@@ -234,13 +230,9 @@ export function TodoForm({
                 aria-label={t('繰り返し')}
               >
                 <option value="">{t('なし')}</option>
-                {REPEAT_FREQUENCIES.map((value) => (
-                  <option key={value} value={value}>
-                    {t(REPEAT_LABELS[value])}
-                  </option>
-                ))}
+                <LabelOptions values={REPEAT_FREQUENCIES} labels={REPEAT_LABELS} />
               </select>
-            </label>
+            </LabeledField>
           </div>
           {/* Repeats count the next occurrence from the due date, so explain that it starts today when there is no due date */}
           {repeat !== null && dueDate === '' && (

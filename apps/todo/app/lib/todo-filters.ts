@@ -13,7 +13,13 @@ export const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'すべて' },
   ...STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] })),
 ];
-export type SortKey = 'due' | 'priority' | 'status' | 'created' | 'custom';
+
+export const SORT_KEYS = ['due', 'priority', 'status', 'created', 'custom'] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+
+export function isSortKey(value: unknown): value is SortKey {
+  return typeof value === 'string' && (SORT_KEYS as readonly string[]).includes(value);
+}
 
 export interface TodoFilters {
   keyword: string;

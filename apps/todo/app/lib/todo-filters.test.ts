@@ -5,6 +5,8 @@ import {
   countByStatus,
   countOpenByPriority,
   DEFAULT_FILTERS,
+  isSortKey,
+  SORT_KEYS,
 } from '~/lib/todo-filters';
 import { createTodoFixture } from '~/test/fixtures';
 
@@ -124,5 +126,12 @@ describe('countOpenByPriority', () => {
     const doneHigh = createTodoFixture({ priority: 'high', status: 'done' });
     expect(countOpenByPriority([a, b, c, doneHigh])).toEqual({ high: 1, medium: 1, low: 1 });
     expect(countOpenByPriority([])).toEqual({ high: 0, medium: 0, low: 0 });
+  });
+});
+
+describe('isSortKey', () => {
+  it('accepts only the known sort orders', () => {
+    expect(SORT_KEYS.every(isSortKey)).toBe(true);
+    for (const value of ['title', '', null, 1]) expect(isSortKey(value)).toBe(false);
   });
 });

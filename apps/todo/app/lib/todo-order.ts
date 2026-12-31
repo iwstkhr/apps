@@ -1,3 +1,4 @@
+import { getChangedItems } from '~/lib/changed-items';
 import type { Todo } from '~/types/todo';
 
 export type DropPosition = 'before' | 'after';
@@ -6,6 +7,33 @@ export function compareCustomOrder(a: Todo, b: Todo): number {
   const aOrder = a.customOrder ?? Number.MAX_SAFE_INTEGER;
   const bOrder = b.customOrder ?? Number.MAX_SAFE_INTEGER;
   return aOrder - bOrder || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
+}
+
+/**
+ * Append a new task to the end of the list. If the custom order is in use, renumber the current order
+ * from 0 before giving it the last number. Also returns the tasks that need saving again (including the new one).
+ */
+export function appendTodo(
+  current: readonly Todo[],
+  todo: Todo,
+): { next: Todo[]; changed: Todo[] } {
+  let normalized: readonly Todo[] = current;
+  let added = todo;
+  if (current.some((item) => item.customOrder !== null)) {
+    const ranks = new Map(
+      [...current].sort(compareCustomOrder).map((item, index) => [item.id, index]),
+    );
+    normalized = current.map((item) =>
+      item.customOrder === ranks.get(item.id)
+        ? item
+        : { ...item, customOrder: ranks.get(item.id) ?? 0, updatedAt: todo.createdAt },
+    );
+    added = { ...todo, customOrder: current.length };
+  }
+  return {
+    next: [...normalized, added],
+    changed: [...getChangedItems(current, normalized), added],
+  };
 }
 
 /** Swap only the positions of the shown tasks and keep the order of hidden tasks. */

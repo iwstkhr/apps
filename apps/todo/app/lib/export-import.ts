@@ -1,8 +1,9 @@
+import { toLocalDateString } from '~/lib/date';
 import { sanitizeFolders, sanitizeTodoFolders } from '~/lib/folder-tree';
 import { t } from '~/lib/i18n';
 import type { StoredData } from '~/lib/todo-db';
 import { type Folder, toFolder } from '~/types/folder';
-import { type Todo, toLocalDateString, toTodo } from '~/types/todo';
+import { type Todo, toTodo } from '~/types/todo';
 
 export const EXPORT_APP = 'todo';
 export const EXPORT_VERSION = 1;

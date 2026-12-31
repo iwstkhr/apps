@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { useBackdropClick } from '~/hooks/use-backdrop-click';
 
 interface ModalProps {
   title: string;
@@ -12,8 +13,9 @@ interface ModalProps {
 export function Modal({ title, onClose, closeOnBackdropClick = false, children }: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  // Do not close when pressed inside and released on the backdrop (e.g. while selecting text)
-  const pressedBackdrop = useRef(false);
+  const backdropProps = useBackdropClick(() => {
+    if (closeOnBackdropClick) onClose();
+  });
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -30,24 +32,9 @@ export function Modal({ title, onClose, closeOnBackdropClick = false, children }
   }, [onClose]);
 
   return (
-    // Escape also closes it, so a backdrop click is treated as a mouse shortcut
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the modal
-    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop is not a control
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-      onPointerDown={(event) => {
-        pressedBackdrop.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        if (
-          closeOnBackdropClick &&
-          pressedBackdrop.current &&
-          event.target === event.currentTarget
-        ) {
-          onClose();
-        }
-        pressedBackdrop.current = false;
-      }}
+      {...backdropProps}
     >
       <div
         ref={panelRef}
